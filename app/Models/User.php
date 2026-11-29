@@ -88,6 +88,14 @@ class User extends Authenticatable
         return $query->whereIn('role', self::STAFF_ROLES);
     }
 
+    /**
+     * Batasi query untuk pengguna yang belum memiliki penugasan pos satpam.
+     */
+    public function scopeWithoutSecurityPost(Builder $query): Builder
+    {
+        return $query->whereNull('security_post_id');
+    }
+
     public function isStaff(): bool
     {
         return $this->hasRole(...self::STAFF_ROLES);

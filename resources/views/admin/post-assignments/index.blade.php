@@ -18,7 +18,12 @@
             @endforeach
         </select>
         <button type="submit">Filter</button>
+        @if ($selectedRole ?? null)
+            <a href="{{ route('admin.post-assignments.index') }}">Reset</a>
+        @endif
     </form>
+
+    <p>Menampilkan {{ $staffUsers->count() }} akun staf ({{ $unassignedCount }} belum ditugaskan).</p>
 
     @if (session('success'))
         <p role="status">{{ session('success') }}</p>
@@ -62,6 +67,9 @@
                             <form method="POST" action="{{ route('admin.post-assignments.update', $staff) }}">
                                 @csrf
                                 @method('PATCH')
+                                @if ($selectedRole ?? null)
+                                    <input type="hidden" name="filter_role" value="{{ $selectedRole }}">
+                                @endif
 
                                 <label for="security_post_id_{{ $staff->id }}" class="sr-only">
                                     Pos untuk {{ $staff->name }}
