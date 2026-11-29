@@ -214,4 +214,27 @@ class AdminPostAssignmentTest extends TestCase
         $response->assertSessionHas('success', 'Satpam Tetap sudah ditugaskan di Pos Gerbang Utama.');
         $this->assertSame($post->id, $security->fresh()->security_post_id);
     }
+
+    public function test_updating_post_assignment_preserves_active_role_filter_and_shows_unassigned_summary(): void
+    {
+        $post = SecurityPost::create(['name' => 'Pos Gerbang Utama', 'is_active' => true]);
+        $admin = User::factory()->admin()->create();
+        $security = User::factory()->security()->create(['name' => 'Satpam Baru']);
+
+        $indexResponse = $this->actingAs($admin)
+            ->get(route('admin.post-assignments.index', ['role' => 'security']));
+
+        $indexResponse->assertOk();
+        $indexResponse->assertSee('Menampilkan 1 akun staf (2 belum ditugaskan).');
+        $indexResponse->assertSee('name="filter_role" value="security"', false);
+
+        $updateResponse = $this->actingAs($admin)
+            ->patch(route('admin.post-assignments.update', $security), [
+                'security_post_id' => $post->id,
+                'filter_role' => 'security',
+            ]);
+
+        $updateResponse->assertRedirect(route('admin.post-assignments.index', ['role' => 'security']));
+        $this->assertSame($post->id, $security->fresh()->security_post_id);
+    }
 }

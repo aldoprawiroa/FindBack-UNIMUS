@@ -37,10 +37,16 @@ class AdminPostAssignmentController extends Controller
             ->orderBy('name')
             ->get();
 
+        $unassignedCount = User::query()
+            ->staff()
+            ->withoutSecurityPost()
+            ->count();
+
         return view('admin.post-assignments.index', compact(
             'staffUsers',
             'securityPosts',
-            'selectedRole'
+            'selectedRole',
+            'unassignedCount'
         ));
     }
 
@@ -57,22 +63,26 @@ class AdminPostAssignmentController extends Controller
                 'integer',
                 Rule::exists('security_posts', 'id')->where('is_active', true),
             ],
+            'filter_role' => ['nullable', 'string', Rule::in(User::STAFF_ROLES)],
         ]);
 
         $postId = $validated['security_post_id'] ?? null;
+        $filterRole = $validated['filter_role'] ?? null;
 
         if ($postId === null) {
             if (! $user->hasAssignedSecurityPost()) {
-                return redirect()
-                    ->route('admin.post-assignments.index')
-                    ->with('success', "Penugasan pos untuk {$user->name} tetap kosong.");
+                return $this->redirectWithSuccess(
+                    "Penugasan pos untuk {$user->name} tetap kosong.",
+                    $filterRole
+                );
             }
 
             $user->unassignSecurityPost();
 
-            return redirect()
-                ->route('admin.post-assignments.index')
-                ->with('success', "Penugasan pos untuk {$user->name} berhasil dihapus.");
+            return $this->redirectWithSuccess(
+                "Penugasan pos untuk {$user->name} berhasil dihapus.",
+                $filterRole
+            );
         }
 
         $post = SecurityPost::query()
@@ -82,15 +92,26 @@ class AdminPostAssignmentController extends Controller
         Gate::authorize('assignSecurityPost', [$user, $post]);
 
         if ($user->isAssignedTo($post)) {
-            return redirect()
-                ->route('admin.post-assignments.index')
-                ->with('success', "{$user->name} sudah ditugaskan di {$post->name}.");
+            return $this->redirectWithSuccess(
+                "{$user->name} sudah ditugaskan di {$post->name}.",
+                $filterRole
+            );
         }
 
         $user->assignSecurityPost($post);
 
+        return $this->redirectWithSuccess(
+            "{$user->name} berhasil ditugaskan ke {$post->name}.",
+            $filterRole
+        );
+    }
+
+    private function redirectWithSuccess(string $message, ?string $filterRole = null): RedirectResponse
+    {
+        $parameters = $filterRole !== null ? ['role' => $filterRole] : [];
+
         return redirect()
-            ->route('admin.post-assignments.index')
-            ->with('success', "{$user->name} berhasil ditugaskan ke {$post->name}.");
+            ->route('admin.post-assignments.index', $parameters)
+            ->with('success', $message);
     }
 }
