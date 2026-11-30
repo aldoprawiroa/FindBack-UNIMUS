@@ -26,8 +26,20 @@
                 </option>
             @endforeach
         </select>
+
+        <label for="filter_assignment">Status Pos:</label>
+        <select name="assignment" id="filter_assignment">
+            <option value="">Semua Status</option>
+            <option value="assigned" {{ ($selectedAssignment ?? null) === 'assigned' ? 'selected' : '' }}>
+                Sudah Ditugaskan
+            </option>
+            <option value="unassigned" {{ ($selectedAssignment ?? null) === 'unassigned' ? 'selected' : '' }}>
+                Belum Ditugaskan
+            </option>
+        </select>
+
         <button type="submit">Filter</button>
-        @if (($selectedRole ?? null) || ($search ?? '') !== '')
+        @if (($selectedRole ?? null) || ($selectedAssignment ?? null) || ($search ?? '') !== '')
             <a href="{{ route('admin.post-assignments.index') }}">Reset</a>
         @endif
     </form>
@@ -48,7 +60,7 @@
 
     @if ($staffUsers->isEmpty())
         <p>
-            {{ (($selectedRole ?? null) || ($search ?? '') !== '') ? 'Tidak ada akun staf yang sesuai dengan filter.' : 'Belum ada akun admin atau petugas keamanan.' }}
+            {{ (($selectedRole ?? null) || ($selectedAssignment ?? null) || ($search ?? '') !== '') ? 'Tidak ada akun staf yang sesuai dengan filter.' : 'Belum ada akun admin atau petugas keamanan.' }}
         </p>
     @else
         <table>
@@ -80,6 +92,9 @@
                                 @method('PATCH')
                                 @if ($selectedRole ?? null)
                                     <input type="hidden" name="filter_role" value="{{ $selectedRole }}">
+                                @endif
+                                @if ($selectedAssignment ?? null)
+                                    <input type="hidden" name="filter_assignment" value="{{ $selectedAssignment }}">
                                 @endif
                                 @if (($search ?? '') !== '')
                                     <input type="hidden" name="filter_search" value="{{ $search }}">

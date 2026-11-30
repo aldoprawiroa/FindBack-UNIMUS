@@ -12,6 +12,12 @@ use Illuminate\View\View;
 
 class AdminPostAssignmentController extends Controller
 {
+    /** @var list<string> */
+    public const ASSIGNMENT_FILTERS = [
+        'assigned',
+        'unassigned',
+    ];
+
     /**
      * Tampilkan daftar petugas/admin dan pos satpam aktif untuk penugasan.
      */
@@ -21,16 +27,20 @@ class AdminPostAssignmentController extends Controller
 
         $validated = $request->validate([
             'role' => ['nullable', 'string', Rule::in(User::STAFF_ROLES)],
+            'assignment' => ['nullable', 'string', Rule::in(self::ASSIGNMENT_FILTERS)],
             'search' => ['nullable', 'string', 'max:100'],
         ]);
 
         $selectedRole = $validated['role'] ?? null;
+        $selectedAssignment = $validated['assignment'] ?? null;
         $search = trim((string) ($validated['search'] ?? ''));
 
         $staffUsers = User::query()
             ->with('securityPost')
             ->staff()
             ->when($selectedRole !== null, fn ($query) => $query->where('role', $selectedRole))
+            ->when($selectedAssignment === 'assigned', fn ($query) => $query->whereNotNull('security_post_id'))
+            ->when($selectedAssignment === 'unassigned', fn ($query) => $query->withoutSecurityPost())
             ->when($search !== '', function ($query) use ($search) {
                 $escaped = str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $search);
 
@@ -56,6 +66,7 @@ class AdminPostAssignmentController extends Controller
             'staffUsers',
             'securityPosts',
             'selectedRole',
+            'selectedAssignment',
             'search',
             'unassignedCount'
         ));
@@ -75,11 +86,13 @@ class AdminPostAssignmentController extends Controller
                 Rule::exists('security_posts', 'id')->where('is_active', true),
             ],
             'filter_role' => ['nullable', 'string', Rule::in(User::STAFF_ROLES)],
+            'filter_assignment' => ['nullable', 'string', Rule::in(self::ASSIGNMENT_FILTERS)],
             'filter_search' => ['nullable', 'string', 'max:100'],
         ]);
 
         $postId = $validated['security_post_id'] ?? null;
         $filterRole = $validated['filter_role'] ?? null;
+        $filterAssignment = $validated['filter_assignment'] ?? null;
         $filterSearch = trim((string) ($validated['filter_search'] ?? ''));
 
         if ($postId === null) {
@@ -87,6 +100,7 @@ class AdminPostAssignmentController extends Controller
                 return $this->redirectWithSuccess(
                     "Penugasan pos untuk {$user->name} tetap kosong.",
                     $filterRole,
+                    $filterAssignment,
                     $filterSearch
                 );
             }
@@ -96,6 +110,7 @@ class AdminPostAssignmentController extends Controller
             return $this->redirectWithSuccess(
                 "Penugasan pos untuk {$user->name} berhasil dihapus.",
                 $filterRole,
+                $filterAssignment,
                 $filterSearch
             );
         }
@@ -110,6 +125,7 @@ class AdminPostAssignmentController extends Controller
             return $this->redirectWithSuccess(
                 "{$user->name} sudah ditugaskan di {$post->name}.",
                 $filterRole,
+                $filterAssignment,
                 $filterSearch
             );
         }
@@ -119,6 +135,7 @@ class AdminPostAssignmentController extends Controller
         return $this->redirectWithSuccess(
             "{$user->name} berhasil ditugaskan ke {$post->name}.",
             $filterRole,
+            $filterAssignment,
             $filterSearch
         );
     }
@@ -126,10 +143,12 @@ class AdminPostAssignmentController extends Controller
     private function redirectWithSuccess(
         string $message,
         ?string $filterRole = null,
+        ?string $filterAssignment = null,
         string $filterSearch = ''
     ): RedirectResponse {
         $parameters = array_filter([
             'role' => $filterRole,
+            'assignment' => $filterAssignment,
             'search' => $filterSearch !== '' ? $filterSearch : null,
         ], fn ($value) => $value !== null);
 

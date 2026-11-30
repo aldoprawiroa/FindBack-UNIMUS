@@ -284,4 +284,44 @@ class AdminPostAssignmentTest extends TestCase
         $response->assertRedirect(route('admin.post-assignments.index', ['search' => 'Cari']));
         $this->assertSame($post->id, $security->fresh()->security_post_id);
     }
+
+    public function test_post_assignment_page_can_filter_by_assignment_status(): void
+    {
+        $post = SecurityPost::create(['name' => 'Pos Gerbang Utama', 'is_active' => true]);
+        $admin = User::factory()->admin()->create(['name' => 'Admin Belum Pos']);
+        $assignedStaff = User::factory()->security($post)->create(['name' => 'Satpam Sudah Pos']);
+
+        $assignedOnly = $this->actingAs($admin)
+            ->get(route('admin.post-assignments.index', ['assignment' => 'assigned']));
+
+        $assignedOnly->assertOk();
+        $assignedOnly->assertViewHas('staffUsers', fn ($users) => $users->count() === 1 && $users->first()->is($assignedStaff));
+
+        $unassignedOnly = $this->actingAs($admin)
+            ->get(route('admin.post-assignments.index', ['assignment' => 'unassigned']));
+
+        $unassignedOnly->assertOk();
+        $unassignedOnly->assertViewHas('staffUsers', fn ($users) => $users->count() === 1 && $users->first()->is($admin));
+
+        $invalidAssignment = $this->actingAs($admin)
+            ->get(route('admin.post-assignments.index', ['assignment' => 'invalid']));
+
+        $invalidAssignment->assertSessionHasErrors('assignment');
+    }
+
+    public function test_updating_post_assignment_preserves_assignment_filter(): void
+    {
+        $post = SecurityPost::create(['name' => 'Pos Gerbang Utama', 'is_active' => true]);
+        $admin = User::factory()->admin()->create();
+        $security = User::factory()->security()->create(['name' => 'Satpam Filter Status']);
+
+        $response = $this->actingAs($admin)
+            ->patch(route('admin.post-assignments.update', $security), [
+                'security_post_id' => $post->id,
+                'filter_assignment' => 'unassigned',
+            ]);
+
+        $response->assertRedirect(route('admin.post-assignments.index', ['assignment' => 'unassigned']));
+        $this->assertSame($post->id, $security->fresh()->security_post_id);
+    }
 }
