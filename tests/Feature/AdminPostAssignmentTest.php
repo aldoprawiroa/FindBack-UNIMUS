@@ -237,4 +237,51 @@ class AdminPostAssignmentTest extends TestCase
         $updateResponse->assertRedirect(route('admin.post-assignments.index', ['role' => 'security']));
         $this->assertSame($post->id, $security->fresh()->security_post_id);
     }
+
+    public function test_post_assignment_page_can_search_staff_by_name_or_email(): void
+    {
+        $admin = User::factory()->admin()->create(['name' => 'Admin Pencarian']);
+        $target = User::factory()->security()->create([
+            'name' => 'Satpam Target',
+            'email' => 'target.pos@unimus.ac.id',
+        ]);
+        User::factory()->security()->create([
+            'name' => 'Satpam Lainnya',
+            'email' => 'other.pos@unimus.ac.id',
+        ]);
+
+        $byName = $this->actingAs($admin)
+            ->get(route('admin.post-assignments.index', ['search' => 'Target']));
+
+        $byName->assertOk();
+        $byName->assertViewHas('staffUsers', fn ($users) => $users->count() === 1 && $users->first()->is($target));
+
+        $byEmail = $this->actingAs($admin)
+            ->get(route('admin.post-assignments.index', ['search' => 'target.pos@unimus']));
+
+        $byEmail->assertOk();
+        $byEmail->assertViewHas('staffUsers', fn ($users) => $users->count() === 1 && $users->first()->is($target));
+
+        $noMatch = $this->actingAs($admin)
+            ->get(route('admin.post-assignments.index', ['search' => 'tidakada%']));
+
+        $noMatch->assertOk();
+        $noMatch->assertSee('Tidak ada akun staf yang sesuai dengan filter.');
+    }
+
+    public function test_updating_post_assignment_preserves_search_query(): void
+    {
+        $post = SecurityPost::create(['name' => 'Pos Gerbang Utama', 'is_active' => true]);
+        $admin = User::factory()->admin()->create();
+        $security = User::factory()->security()->create(['name' => 'Satpam Cari']);
+
+        $response = $this->actingAs($admin)
+            ->patch(route('admin.post-assignments.update', $security), [
+                'security_post_id' => $post->id,
+                'filter_search' => 'Cari',
+            ]);
+
+        $response->assertRedirect(route('admin.post-assignments.index', ['search' => 'Cari']));
+        $this->assertSame($post->id, $security->fresh()->security_post_id);
+    }
 }
