@@ -8,6 +8,15 @@
     <p>Atur penugasan pos keamanan aktif untuk akun admin dan petugas satpam.</p>
 
     <form method="GET" action="{{ route('admin.post-assignments.index') }}">
+        <label for="filter_search">Cari Staf:</label>
+        <input
+            type="search"
+            name="search"
+            id="filter_search"
+            value="{{ $search ?? '' }}"
+            placeholder="Cari nama atau email..."
+        >
+
         <label for="filter_role">Filter Peran:</label>
         <select name="role" id="filter_role">
             <option value="">Semua Staf</option>
@@ -18,7 +27,7 @@
             @endforeach
         </select>
         <button type="submit">Filter</button>
-        @if ($selectedRole ?? null)
+        @if (($selectedRole ?? null) || ($search ?? '') !== '')
             <a href="{{ route('admin.post-assignments.index') }}">Reset</a>
         @endif
     </form>
@@ -38,7 +47,9 @@
     @endif
 
     @if ($staffUsers->isEmpty())
-        <p>Belum ada akun admin atau petugas keamanan.</p>
+        <p>
+            {{ (($selectedRole ?? null) || ($search ?? '') !== '') ? 'Tidak ada akun staf yang sesuai dengan filter.' : 'Belum ada akun admin atau petugas keamanan.' }}
+        </p>
     @else
         <table>
             <thead>
@@ -69,6 +80,9 @@
                                 @method('PATCH')
                                 @if ($selectedRole ?? null)
                                     <input type="hidden" name="filter_role" value="{{ $selectedRole }}">
+                                @endif
+                                @if (($search ?? '') !== '')
+                                    <input type="hidden" name="filter_search" value="{{ $search }}">
                                 @endif
 
                                 <label for="security_post_id_{{ $staff->id }}" class="sr-only">
