@@ -38,8 +38,18 @@
             </option>
         </select>
 
+        <label for="filter_security_post_id">Pos:</label>
+        <select name="security_post_id" id="filter_security_post_id">
+            <option value="">Semua Pos</option>
+            @foreach ($securityPosts as $post)
+                <option value="{{ $post->id }}" {{ ($selectedPostId ?? null) === $post->id ? 'selected' : '' }}>
+                    {{ $post->name }}
+                </option>
+            @endforeach
+        </select>
+
         <button type="submit">Filter</button>
-        @if (($selectedRole ?? null) || ($selectedAssignment ?? null) || ($search ?? '') !== '')
+        @if ($hasActiveFilters ?? false)
             <a href="{{ route('admin.post-assignments.index') }}">Reset</a>
         @endif
     </form>
@@ -60,7 +70,7 @@
 
     @if ($staffUsers->isEmpty())
         <p>
-            {{ (($selectedRole ?? null) || ($selectedAssignment ?? null) || ($search ?? '') !== '') ? 'Tidak ada akun staf yang sesuai dengan filter.' : 'Belum ada akun admin atau petugas keamanan.' }}
+            {{ ($hasActiveFilters ?? false) ? 'Tidak ada akun staf yang sesuai dengan filter.' : 'Belum ada akun admin atau petugas keamanan.' }}
         </p>
     @else
         <table>
@@ -95,6 +105,9 @@
                                 @endif
                                 @if ($selectedAssignment ?? null)
                                     <input type="hidden" name="filter_assignment" value="{{ $selectedAssignment }}">
+                                @endif
+                                @if (($selectedPostId ?? null) !== null)
+                                    <input type="hidden" name="filter_security_post_id" value="{{ $selectedPostId }}">
                                 @endif
                                 @if (($search ?? '') !== '')
                                     <input type="hidden" name="filter_search" value="{{ $search }}">
