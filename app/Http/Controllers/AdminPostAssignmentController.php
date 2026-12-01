@@ -28,12 +28,22 @@ class AdminPostAssignmentController extends Controller
         $validated = $request->validate([
             'role' => ['nullable', 'string', Rule::in(User::STAFF_ROLES)],
             'assignment' => ['nullable', 'string', Rule::in(self::ASSIGNMENT_FILTERS)],
+            'security_post_id' => [
+                'nullable',
+                'integer',
+                Rule::exists('security_posts', 'id')->where('is_active', true),
+            ],
             'search' => ['nullable', 'string', 'max:100'],
         ]);
 
         $selectedRole = $validated['role'] ?? null;
         $selectedAssignment = $validated['assignment'] ?? null;
+        $selectedPostId = isset($validated['security_post_id']) ? (int) $validated['security_post_id'] : null;
         $search = trim((string) ($validated['search'] ?? ''));
+        $hasActiveFilters = $selectedRole !== null
+            || $selectedAssignment !== null
+            || $selectedPostId !== null
+            || $search !== '';
 
         $staffUsers = User::query()
             ->with('securityPost')
@@ -41,6 +51,7 @@ class AdminPostAssignmentController extends Controller
             ->when($selectedRole !== null, fn ($query) => $query->where('role', $selectedRole))
             ->when($selectedAssignment === 'assigned', fn ($query) => $query->whereNotNull('security_post_id'))
             ->when($selectedAssignment === 'unassigned', fn ($query) => $query->withoutSecurityPost())
+            ->when($selectedPostId !== null, fn ($query) => $query->where('security_post_id', $selectedPostId))
             ->when($search !== '', function ($query) use ($search) {
                 $escaped = str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $search);
 
@@ -67,7 +78,9 @@ class AdminPostAssignmentController extends Controller
             'securityPosts',
             'selectedRole',
             'selectedAssignment',
+            'selectedPostId',
             'search',
+            'hasActiveFilters',
             'unassignedCount'
         ));
     }
@@ -87,12 +100,18 @@ class AdminPostAssignmentController extends Controller
             ],
             'filter_role' => ['nullable', 'string', Rule::in(User::STAFF_ROLES)],
             'filter_assignment' => ['nullable', 'string', Rule::in(self::ASSIGNMENT_FILTERS)],
+            'filter_security_post_id' => [
+                'nullable',
+                'integer',
+                Rule::exists('security_posts', 'id')->where('is_active', true),
+            ],
             'filter_search' => ['nullable', 'string', 'max:100'],
         ]);
 
         $postId = $validated['security_post_id'] ?? null;
         $filterRole = $validated['filter_role'] ?? null;
         $filterAssignment = $validated['filter_assignment'] ?? null;
+        $filterPostId = isset($validated['filter_security_post_id']) ? (int) $validated['filter_security_post_id'] : null;
         $filterSearch = trim((string) ($validated['filter_search'] ?? ''));
 
         if ($postId === null) {
@@ -101,6 +120,7 @@ class AdminPostAssignmentController extends Controller
                     "Penugasan pos untuk {$user->name} tetap kosong.",
                     $filterRole,
                     $filterAssignment,
+                    $filterPostId,
                     $filterSearch
                 );
             }
@@ -111,6 +131,7 @@ class AdminPostAssignmentController extends Controller
                 "Penugasan pos untuk {$user->name} berhasil dihapus.",
                 $filterRole,
                 $filterAssignment,
+                $filterPostId,
                 $filterSearch
             );
         }
@@ -126,6 +147,7 @@ class AdminPostAssignmentController extends Controller
                 "{$user->name} sudah ditugaskan di {$post->name}.",
                 $filterRole,
                 $filterAssignment,
+                $filterPostId,
                 $filterSearch
             );
         }
@@ -136,6 +158,7 @@ class AdminPostAssignmentController extends Controller
             "{$user->name} berhasil ditugaskan ke {$post->name}.",
             $filterRole,
             $filterAssignment,
+            $filterPostId,
             $filterSearch
         );
     }
@@ -144,11 +167,13 @@ class AdminPostAssignmentController extends Controller
         string $message,
         ?string $filterRole = null,
         ?string $filterAssignment = null,
+        ?int $filterPostId = null,
         string $filterSearch = ''
     ): RedirectResponse {
         $parameters = array_filter([
             'role' => $filterRole,
             'assignment' => $filterAssignment,
+            'security_post_id' => $filterPostId,
             'search' => $filterSearch !== '' ? $filterSearch : null,
         ], fn ($value) => $value !== null);
 
