@@ -70,7 +70,14 @@ Route::middleware('auth')->group(function () {
         Route::patch('/admin/post-assignments/{user}', [AdminPostAssignmentController::class, 'update'])
             ->whereNumber('user')
             ->name('admin.post-assignments.update');
+
         Route::get('/admin/categories', [CategoryController::class, 'index'])
             ->name('admin.categories.index');
+
+        Route::get('/admin/categories/create', [CategoryController::class, 'create'])
+            ->name('admin.categories.create');
+
+        Route::post('/admin/categories', [CategoryController::class, 'store'])
+            ->name('admin.categories.store');
     });
 });
