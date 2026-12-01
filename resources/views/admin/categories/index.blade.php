@@ -10,6 +10,14 @@
         Halaman pengelolaan kategori barang temuan FindBack UNIMUS.
     </p>
 
+    <a href="{{ route('admin.categories.create') }}">
+        + Tambah Kategori
+    </a>
+
+    @if (session('success'))
+        <p role="status">{{ session('success') }}</p>
+    @endif
+
     @if ($categories->isEmpty())
         <p>Belum ada kategori yang tersedia.</p>
     @else
