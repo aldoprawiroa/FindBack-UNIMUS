@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Category;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -30,7 +31,61 @@ class CategoryController extends Controller
             'name' => ['required', 'string', 'max:100'],
         ]);
 
-        $baseSlug = Str::slug($validated['name']);
+        Category::create([
+            'name' => $validated['name'],
+            'slug' => $this->generateUniqueSlug($validated['name']),
+        ]);
+
+        return redirect()
+            ->route('admin.categories.index')
+            ->with('success', 'Kategori berhasil ditambahkan.');
+    }
+
+    public function edit(Category $category): View
+    {
+        return view('admin.categories.edit', compact('category'));
+    }
+
+    public function update(Request $request, Category $category): RedirectResponse
+    {
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:100'],
+        ]);
+
+        $category->update([
+            'name' => $validated['name'],
+            'slug' => $this->generateUniqueSlug($validated['name'], $category->id),
+        ]);
+
+        return redirect()
+            ->route('admin.categories.index')
+            ->with('success', 'Kategori berhasil diperbarui.');
+    }
+
+    public function destroy(Category $category): RedirectResponse
+    {
+        if ($category->foundItems()->exists()) {
+            return redirect()
+                ->route('admin.categories.index')
+                ->with('error', 'Kategori tidak dapat dihapus karena masih digunakan oleh barang temuan.');
+        }
+
+        try {
+            $category->delete();
+        } catch (QueryException) {
+            return redirect()
+                ->route('admin.categories.index')
+                ->with('error', 'Kategori tidak dapat dihapus karena masih digunakan oleh barang temuan.');
+        }
+
+        return redirect()
+            ->route('admin.categories.index')
+            ->with('success', 'Kategori berhasil dihapus.');
+    }
+
+    private function generateUniqueSlug(string $name, ?int $ignoreId = null): string
+    {
+        $baseSlug = Str::slug($name);
 
         if ($baseSlug === '') {
             $baseSlug = 'kategori';
@@ -39,18 +94,15 @@ class CategoryController extends Controller
         $slug = $baseSlug;
         $suffix = 2;
 
-        while (Category::where('slug', $slug)->exists()) {
+        while (
+            Category::where('slug', $slug)
+                ->when($ignoreId !== null, fn ($query) => $query->whereKeyNot($ignoreId))
+                ->exists()
+        ) {
             $slug = $baseSlug.'-'.$suffix;
             $suffix++;
         }
 
-        Category::create([
-            'name' => $validated['name'],
-            'slug' => $slug,
-        ]);
-
-        return redirect()
-            ->route('admin.categories.index')
-            ->with('success', 'Kategori berhasil ditambahkan.');
+        return $slug;
     }
 }
