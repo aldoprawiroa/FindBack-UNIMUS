@@ -36,6 +36,9 @@
             <option value="unassigned" {{ ($selectedAssignment ?? null) === 'unassigned' ? 'selected' : '' }}>
                 Belum Ditugaskan
             </option>
+            <option value="inactive_post" {{ ($selectedAssignment ?? null) === 'inactive_post' ? 'selected' : '' }}>
+                Pos Tidak Aktif
+            </option>
         </select>
 
         <label for="filter_security_post_id">Pos:</label>
@@ -54,7 +57,7 @@
         @endif
     </form>
 
-    <p>Menampilkan {{ $staffUsers->count() }} akun staf ({{ $unassignedCount }} belum ditugaskan).</p>
+    <p>Menampilkan {{ $staffUsers->count() }} akun staf ({{ $unassignedCount }} belum ditugaskan{{ ($inactiveAssignedCount ?? 0) > 0 ? ", {$inactiveAssignedCount} di pos nonaktif" : '' }}).</p>
 
     @if (session('success'))
         <p role="status">{{ session('success') }}</p>

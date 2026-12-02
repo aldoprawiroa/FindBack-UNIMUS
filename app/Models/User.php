@@ -96,6 +96,14 @@ class User extends Authenticatable
         return $query->whereNull('security_post_id');
     }
 
+    /**
+     * Batasi query untuk pengguna yang masih tertaut ke pos satpam nonaktif.
+     */
+    public function scopeWithInactiveSecurityPost(Builder $query): Builder
+    {
+        return $query->whereHas('securityPost', fn (Builder $postQuery) => $postQuery->where('is_active', false));
+    }
+
     public function isStaff(): bool
     {
         return $this->hasRole(...self::STAFF_ROLES);

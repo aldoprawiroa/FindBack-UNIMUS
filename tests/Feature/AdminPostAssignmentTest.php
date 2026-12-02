@@ -363,4 +363,20 @@ class AdminPostAssignmentTest extends TestCase
         $response->assertRedirect(route('admin.post-assignments.index', ['security_post_id' => $postA->id]));
         $this->assertSame($postB->id, $security->fresh()->security_post_id);
     }
+
+    public function test_post_assignment_page_can_filter_inactive_assigned_posts_and_shows_count(): void
+    {
+        $activePost = SecurityPost::create(['name' => 'Pos Aktif', 'is_active' => true]);
+        $inactivePost = SecurityPost::create(['name' => 'Pos Nonaktif', 'is_active' => false]);
+
+        $admin = User::factory()->admin()->create(['security_post_id' => $activePost->id]);
+        $stuckStaff = User::factory()->security($inactivePost)->create(['name' => 'Satpam Pos Nonaktif']);
+
+        $response = $this->actingAs($admin)
+            ->get(route('admin.post-assignments.index', ['assignment' => 'inactive_post']));
+
+        $response->assertOk();
+        $response->assertViewHas('staffUsers', fn ($users) => $users->count() === 1 && $users->first()->is($stuckStaff));
+        $response->assertSee('0 belum ditugaskan, 1 di pos nonaktif');
+    }
 }

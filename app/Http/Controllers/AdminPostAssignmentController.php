@@ -16,6 +16,7 @@ class AdminPostAssignmentController extends Controller
     public const ASSIGNMENT_FILTERS = [
         'assigned',
         'unassigned',
+        'inactive_post',
     ];
 
     /**
@@ -51,6 +52,7 @@ class AdminPostAssignmentController extends Controller
             ->when($selectedRole !== null, fn ($query) => $query->where('role', $selectedRole))
             ->when($selectedAssignment === 'assigned', fn ($query) => $query->whereNotNull('security_post_id'))
             ->when($selectedAssignment === 'unassigned', fn ($query) => $query->withoutSecurityPost())
+            ->when($selectedAssignment === 'inactive_post', fn ($query) => $query->withInactiveSecurityPost())
             ->when($selectedPostId !== null, fn ($query) => $query->where('security_post_id', $selectedPostId))
             ->when($search !== '', function ($query) use ($search) {
                 $escaped = str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $search);
@@ -73,6 +75,11 @@ class AdminPostAssignmentController extends Controller
             ->withoutSecurityPost()
             ->count();
 
+        $inactiveAssignedCount = User::query()
+            ->staff()
+            ->withInactiveSecurityPost()
+            ->count();
+
         return view('admin.post-assignments.index', compact(
             'staffUsers',
             'securityPosts',
@@ -81,7 +88,8 @@ class AdminPostAssignmentController extends Controller
             'selectedPostId',
             'search',
             'hasActiveFilters',
-            'unassignedCount'
+            'unassignedCount',
+            'inactiveAssignedCount'
         ));
     }
 
