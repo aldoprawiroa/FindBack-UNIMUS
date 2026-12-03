@@ -18,6 +18,10 @@
         <p role="status">{{ session('success') }}</p>
     @endif
 
+    @if (session('error'))
+        <p role="alert">{{ session('error') }}</p>
+    @endif
+
     @if ($categories->isEmpty())
         <p>Belum ada kategori yang tersedia.</p>
     @else
@@ -27,6 +31,7 @@
                     <th>No.</th>
                     <th>Nama Kategori</th>
                     <th>Slug</th>
+                    <th>Aksi</th>
                 </tr>
             </thead>
 
@@ -36,6 +41,22 @@
                         <td>{{ $loop->iteration }}</td>
                         <td>{{ $category->name }}</td>
                         <td>{{ $category->slug }}</td>
+                        <td>
+                            <a href="{{ route('admin.categories.edit', $category) }}">
+                                Edit
+                            </a>
+
+                            <form
+                                method="POST"
+                                action="{{ route('admin.categories.destroy', $category) }}"
+                                style="display: inline;"
+                                onsubmit="return confirm('Yakin ingin menghapus kategori ini?');"
+                            >
+                                @csrf
+                                @method('DELETE')
+                                <button type="submit">Hapus</button>
+                            </form>
+                        </td>
                     </tr>
                 @endforeach
             </tbody>
