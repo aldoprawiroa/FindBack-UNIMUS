@@ -367,4 +367,31 @@ class AuthTest extends TestCase
         $response->assertSessionHasErrors(['email', 'password']);
         $this->assertGuest();
     }
+
+    /**
+     * Test logout flashes status message and displays it on login page.
+     */
+    public function test_logout_flashes_status_message_on_login_page(): void
+    {
+        $user = User::factory()->create();
+
+        $response = $this->actingAs($user)
+            ->followingRedirects()
+            ->post(route('logout'));
+
+        $response->assertOk();
+        $response->assertSee('Anda telah keluar dari sistem.');
+        $this->assertGuest();
+    }
+
+    /**
+     * Test guest attempting to post logout is redirected to login.
+     */
+    public function test_guest_posting_logout_is_redirected_to_login(): void
+    {
+        $this->post(route('logout'))
+            ->assertRedirect(route('login'));
+
+        $this->assertGuest();
+    }
 }

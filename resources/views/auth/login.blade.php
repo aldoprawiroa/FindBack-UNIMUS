@@ -35,6 +35,13 @@
                 </span>
             </div>
 
+            <!-- Status Banner -->
+            @if (session('status'))
+                <div class="mb-6 rounded-lg bg-emerald-50 border border-emerald-200 p-3 text-xs text-emerald-700" role="status">
+                    {{ session('status') }}
+                </div>
+            @endif
+
             <!-- Error Banner -->
             @if ($errors->any())
                 <div class="mb-6 rounded-lg bg-red-50 border border-red-200 p-3 text-xs text-red-700" role="alert">
