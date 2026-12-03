@@ -6,6 +6,7 @@ use App\Http\Controllers\CatalogController;
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\FoundItemController;
 use App\Http\Controllers\ReturnController;
+use App\Http\Controllers\SecurityPostController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -81,5 +82,8 @@ Route::middleware('auth')->group(function () {
         Route::delete('/admin/categories/{category}', [CategoryController::class, 'destroy'])
             ->whereNumber('category')
             ->name('admin.categories.destroy');
+
+        Route::get('/admin/posts', [SecurityPostController::class, 'index'])
+            ->name('admin.posts.index');
     });
 });
