@@ -379,4 +379,41 @@ class AdminPostAssignmentTest extends TestCase
         $response->assertViewHas('staffUsers', fn ($users) => $users->count() === 1 && $users->first()->is($stuckStaff));
         $response->assertSee('0 belum ditugaskan, 1 di pos nonaktif');
     }
+
+    public function test_post_assignment_page_can_sort_staff_and_preserves_sort_on_update(): void
+    {
+        $post = SecurityPost::create(['name' => 'Pos Gerbang Utama', 'is_active' => true]);
+        $admin = User::factory()->admin()->create([
+            'name' => 'Admin Alfa',
+            'security_post_id' => $post->id,
+        ]);
+        $unassignedSecurity = User::factory()->security()->create([
+            'name' => 'Satpam Zeta',
+        ]);
+
+        $unassignedFirst = $this->actingAs($admin)
+            ->get(route('admin.post-assignments.index', ['sort' => 'unassigned_first']));
+
+        $unassignedFirst->assertOk();
+        $unassignedFirst->assertViewHas('staffUsers', fn ($users) => $users->first()->is($unassignedSecurity));
+
+        $byRole = $this->actingAs($admin)
+            ->get(route('admin.post-assignments.index', ['sort' => 'role']));
+
+        $byRole->assertOk();
+        $byRole->assertViewHas('staffUsers', fn ($users) => $users->first()->is($admin));
+
+        $this->actingAs($admin)
+            ->get(route('admin.post-assignments.index', ['sort' => 'invalid']))
+            ->assertSessionHasErrors('sort');
+
+        $updateResponse = $this->actingAs($admin)
+            ->patch(route('admin.post-assignments.update', $unassignedSecurity), [
+                'security_post_id' => $post->id,
+                'filter_sort' => 'unassigned_first',
+            ]);
+
+        $updateResponse->assertRedirect(route('admin.post-assignments.index', ['sort' => 'unassigned_first']));
+        $this->assertSame($post->id, $unassignedSecurity->fresh()->security_post_id);
+    }
 }

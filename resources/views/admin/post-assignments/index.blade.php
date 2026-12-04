@@ -51,6 +51,19 @@
             @endforeach
         </select>
 
+        <label for="filter_sort">Urutkan:</label>
+        <select name="sort" id="filter_sort">
+            <option value="name" {{ ($selectedSort ?? 'name') === 'name' ? 'selected' : '' }}>
+                Nama (A-Z)
+            </option>
+            <option value="role" {{ ($selectedSort ?? 'name') === 'role' ? 'selected' : '' }}>
+                Peran
+            </option>
+            <option value="unassigned_first" {{ ($selectedSort ?? 'name') === 'unassigned_first' ? 'selected' : '' }}>
+                Belum Ditugaskan Dulu
+            </option>
+        </select>
+
         <button type="submit">Filter</button>
         @if ($hasActiveFilters ?? false)
             <a href="{{ route('admin.post-assignments.index') }}">Reset</a>
@@ -114,6 +127,9 @@
                                 @endif
                                 @if (($search ?? '') !== '')
                                     <input type="hidden" name="filter_search" value="{{ $search }}">
+                                @endif
+                                @if (($selectedSort ?? 'name') !== 'name')
+                                    <input type="hidden" name="filter_sort" value="{{ $selectedSort }}">
                                 @endif
 
                                 <label for="security_post_id_{{ $staff->id }}" class="sr-only">
