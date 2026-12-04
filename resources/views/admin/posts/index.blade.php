@@ -1,0 +1,49 @@
+@extends('layouts.app')
+
+@section('title', 'Daftar Pos Keamanan - FindBack UNIMUS')
+
+@section('content')
+<div class="container">
+    <h1>Daftar Pos Keamanan</h1>
+
+    <p>
+        Halaman pengelolaan pos keamanan FindBack UNIMUS.
+    </p>
+
+    @if (session('success'))
+        <p role="status">{{ session('success') }}</p>
+    @endif
+
+    @if (session('error'))
+        <p role="alert">{{ session('error') }}</p>
+    @endif
+
+    @if ($posts->isEmpty())
+        <p>Belum ada pos keamanan yang tersedia.</p>
+    @else
+        <table>
+            <thead>
+                <tr>
+                    <th>No.</th>
+                    <th>Nama Pos</th>
+                    <th>Status</th>
+                    <th>Petugas Ditugaskan</th>
+                    <th>Riwayat Pengembalian</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                @foreach ($posts as $post)
+                    <tr>
+                        <td>{{ $loop->iteration }}</td>
+                        <td>{{ $post->name }}</td>
+                        <td>{{ $post->is_active ? 'Aktif' : 'Nonaktif' }}</td>
+                        <td>{{ $post->assigned_users_count }}</td>
+                        <td>{{ $post->return_records_count }}</td>
+                    </tr>
+                @endforeach
+            </tbody>
+        </table>
+    @endif
+</div>
+@endsection
