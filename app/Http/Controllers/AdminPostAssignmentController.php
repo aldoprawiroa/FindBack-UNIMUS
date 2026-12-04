@@ -19,6 +19,13 @@ class AdminPostAssignmentController extends Controller
         'inactive_post',
     ];
 
+    /** @var list<string> */
+    public const SORT_OPTIONS = [
+        'name',
+        'role',
+        'unassigned_first',
+    ];
+
     /**
      * Tampilkan daftar petugas/admin dan pos satpam aktif untuk penugasan.
      */
@@ -35,18 +42,21 @@ class AdminPostAssignmentController extends Controller
                 Rule::exists('security_posts', 'id')->where('is_active', true),
             ],
             'search' => ['nullable', 'string', 'max:100'],
+            'sort' => ['nullable', 'string', Rule::in(self::SORT_OPTIONS)],
         ]);
 
         $selectedRole = $validated['role'] ?? null;
         $selectedAssignment = $validated['assignment'] ?? null;
         $selectedPostId = isset($validated['security_post_id']) ? (int) $validated['security_post_id'] : null;
         $search = trim((string) ($validated['search'] ?? ''));
+        $selectedSort = $validated['sort'] ?? 'name';
         $hasActiveFilters = $selectedRole !== null
             || $selectedAssignment !== null
             || $selectedPostId !== null
-            || $search !== '';
+            || $search !== ''
+            || $selectedSort !== 'name';
 
-        $staffUsers = User::query()
+        $staffUsersQuery = User::query()
             ->with('securityPost')
             ->staff()
             ->when($selectedRole !== null, fn ($query) => $query->where('role', $selectedRole))
@@ -61,9 +71,15 @@ class AdminPostAssignmentController extends Controller
                     $subQuery->where('name', 'like', "%{$escaped}%")
                         ->orWhere('email', 'like', "%{$escaped}%");
                 });
-            })
-            ->orderBy('name')
-            ->get();
+            });
+
+        match ($selectedSort) {
+            'role' => $staffUsersQuery->orderBy('role')->orderBy('name'),
+            'unassigned_first' => $staffUsersQuery->orderByRaw('security_post_id IS NOT NULL')->orderBy('name'),
+            default => $staffUsersQuery->orderBy('name'),
+        };
+
+        $staffUsers = $staffUsersQuery->get();
 
         $securityPosts = SecurityPost::query()
             ->where('is_active', true)
@@ -87,6 +103,7 @@ class AdminPostAssignmentController extends Controller
             'selectedAssignment',
             'selectedPostId',
             'search',
+            'selectedSort',
             'hasActiveFilters',
             'unassignedCount',
             'inactiveAssignedCount'
@@ -114,22 +131,28 @@ class AdminPostAssignmentController extends Controller
                 Rule::exists('security_posts', 'id')->where('is_active', true),
             ],
             'filter_search' => ['nullable', 'string', 'max:100'],
+            'filter_sort' => ['nullable', 'string', Rule::in(self::SORT_OPTIONS)],
         ]);
 
         $postId = $validated['security_post_id'] ?? null;
-        $filterRole = $validated['filter_role'] ?? null;
-        $filterAssignment = $validated['filter_assignment'] ?? null;
-        $filterPostId = isset($validated['filter_security_post_id']) ? (int) $validated['filter_security_post_id'] : null;
         $filterSearch = trim((string) ($validated['filter_search'] ?? ''));
+        $filterSort = $validated['filter_sort'] ?? null;
+
+        $filters = array_filter([
+            'role' => $validated['filter_role'] ?? null,
+            'assignment' => $validated['filter_assignment'] ?? null,
+            'security_post_id' => isset($validated['filter_security_post_id'])
+                ? (int) $validated['filter_security_post_id']
+                : null,
+            'search' => $filterSearch !== '' ? $filterSearch : null,
+            'sort' => ($filterSort !== null && $filterSort !== 'name') ? $filterSort : null,
+        ], fn ($value) => $value !== null);
 
         if ($postId === null) {
             if (! $user->hasAssignedSecurityPost()) {
                 return $this->redirectWithSuccess(
                     "Penugasan pos untuk {$user->name} tetap kosong.",
-                    $filterRole,
-                    $filterAssignment,
-                    $filterPostId,
-                    $filterSearch
+                    $filters
                 );
             }
 
@@ -137,10 +160,7 @@ class AdminPostAssignmentController extends Controller
 
             return $this->redirectWithSuccess(
                 "Penugasan pos untuk {$user->name} berhasil dihapus.",
-                $filterRole,
-                $filterAssignment,
-                $filterPostId,
-                $filterSearch
+                $filters
             );
         }
 
@@ -153,10 +173,7 @@ class AdminPostAssignmentController extends Controller
         if ($user->isAssignedTo($post)) {
             return $this->redirectWithSuccess(
                 "{$user->name} sudah ditugaskan di {$post->name}.",
-                $filterRole,
-                $filterAssignment,
-                $filterPostId,
-                $filterSearch
+                $filters
             );
         }
 
@@ -164,29 +181,17 @@ class AdminPostAssignmentController extends Controller
 
         return $this->redirectWithSuccess(
             "{$user->name} berhasil ditugaskan ke {$post->name}.",
-            $filterRole,
-            $filterAssignment,
-            $filterPostId,
-            $filterSearch
+            $filters
         );
     }
 
-    private function redirectWithSuccess(
-        string $message,
-        ?string $filterRole = null,
-        ?string $filterAssignment = null,
-        ?int $filterPostId = null,
-        string $filterSearch = ''
-    ): RedirectResponse {
-        $parameters = array_filter([
-            'role' => $filterRole,
-            'assignment' => $filterAssignment,
-            'security_post_id' => $filterPostId,
-            'search' => $filterSearch !== '' ? $filterSearch : null,
-        ], fn ($value) => $value !== null);
-
+    /**
+     * @param  array<string, int|string>  $filters
+     */
+    private function redirectWithSuccess(string $message, array $filters = []): RedirectResponse
+    {
         return redirect()
-            ->route('admin.post-assignments.index', $parameters)
+            ->route('admin.post-assignments.index', $filters)
             ->with('success', $message);
     }
 }
