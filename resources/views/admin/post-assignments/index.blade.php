@@ -70,7 +70,7 @@
         @endif
     </form>
 
-    <p>Menampilkan {{ $staffUsers->count() }} akun staf ({{ $unassignedCount }} belum ditugaskan{{ ($inactiveAssignedCount ?? 0) > 0 ? ", {$inactiveAssignedCount} di pos nonaktif" : '' }}).</p>
+    <p>Menampilkan {{ $staffUsers->count() }}{{ $staffUsers->total() > $staffUsers->count() ? " dari {$staffUsers->total()}" : '' }} akun staf ({{ $unassignedCount }} belum ditugaskan{{ ($inactiveAssignedCount ?? 0) > 0 ? ", {$inactiveAssignedCount} di pos nonaktif" : '' }}).</p>
 
     @if (session('success'))
         <p role="status">{{ session('success') }}</p>
@@ -152,6 +152,12 @@
                 @endforeach
             </tbody>
         </table>
+
+        @if ($staffUsers->hasPages())
+            <div class="pagination">
+                {{ $staffUsers->links() }}
+            </div>
+        @endif
     @endif
 </div>
 @endsection

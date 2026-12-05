@@ -79,7 +79,7 @@ class AdminPostAssignmentController extends Controller
             default => $staffUsersQuery->orderBy('name'),
         };
 
-        $staffUsers = $staffUsersQuery->get();
+        $staffUsers = $staffUsersQuery->paginate(10)->withQueryString();
 
         $securityPosts = SecurityPost::query()
             ->where('is_active', true)
@@ -135,18 +135,7 @@ class AdminPostAssignmentController extends Controller
         ]);
 
         $postId = $validated['security_post_id'] ?? null;
-        $filterSearch = trim((string) ($validated['filter_search'] ?? ''));
-        $filterSort = $validated['filter_sort'] ?? null;
-
-        $filters = array_filter([
-            'role' => $validated['filter_role'] ?? null,
-            'assignment' => $validated['filter_assignment'] ?? null,
-            'security_post_id' => isset($validated['filter_security_post_id'])
-                ? (int) $validated['filter_security_post_id']
-                : null,
-            'search' => $filterSearch !== '' ? $filterSearch : null,
-            'sort' => ($filterSort !== null && $filterSort !== 'name') ? $filterSort : null,
-        ], fn ($value) => $value !== null);
+        $filters = $this->extractFilters($validated);
 
         if ($postId === null) {
             if (! $user->hasAssignedSecurityPost()) {
@@ -183,6 +172,26 @@ class AdminPostAssignmentController extends Controller
             "{$user->name} berhasil ditugaskan ke {$post->name}.",
             $filters
         );
+    }
+
+    /**
+     * @param  array<string, mixed>  $validated
+     * @return array<string, int|string>
+     */
+    private function extractFilters(array $validated): array
+    {
+        $filterSearch = trim((string) ($validated['filter_search'] ?? ''));
+        $filterSort = $validated['filter_sort'] ?? null;
+
+        return array_filter([
+            'role' => $validated['filter_role'] ?? null,
+            'assignment' => $validated['filter_assignment'] ?? null,
+            'security_post_id' => isset($validated['filter_security_post_id'])
+                ? (int) $validated['filter_security_post_id']
+                : null,
+            'search' => $filterSearch !== '' ? $filterSearch : null,
+            'sort' => ($filterSort !== null && $filterSort !== 'name') ? $filterSort : null,
+        ], fn ($value) => $value !== null);
     }
 
     /**
