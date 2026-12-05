@@ -32,10 +32,10 @@ class DemoUserSeeder extends Seeder
         );
 
         foreach ([
-            ['name' => 'Mahasiswa Demo', 'email' => 'mahasiswa@unimus.ac.id', 'role' => 'mahasiswa'],
-            ['name' => 'Dosen Demo', 'email' => 'dosen@unimus.ac.id', 'role' => 'dosen'],
-            ['name' => 'Admin Demo', 'email' => 'admin@unimus.ac.id', 'role' => 'admin'],
-            ['name' => 'Satpam Demo', 'email' => 'security@unimus.ac.id', 'role' => 'security', 'security_post_id' => $demoPost->id],
+            ['name' => 'Mahasiswa Demo', 'email' => 'mahasiswa@unimus.ac.id', 'role' => User::ROLE_MAHASISWA],
+            ['name' => 'Dosen Demo', 'email' => 'dosen@unimus.ac.id', 'role' => User::ROLE_DOSEN],
+            ['name' => 'Admin Demo', 'email' => 'admin@unimus.ac.id', 'role' => User::ROLE_ADMIN],
+            ['name' => 'Satpam Demo', 'email' => 'security@unimus.ac.id', 'role' => User::ROLE_SECURITY, 'security_post_id' => $demoPost->id],
         ] as $demoUser) {
             User::firstOrCreate(
                 ['email' => $demoUser['email']],

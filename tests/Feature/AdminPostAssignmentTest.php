@@ -416,4 +416,32 @@ class AdminPostAssignmentTest extends TestCase
         $updateResponse->assertRedirect(route('admin.post-assignments.index', ['sort' => 'unassigned_first']));
         $this->assertSame($post->id, $unassignedSecurity->fresh()->security_post_id);
     }
+
+    public function test_post_assignment_page_paginates_staff_users_while_preserving_filters(): void
+    {
+        $admin = User::factory()->admin()->create(['name' => 'Admin Paginasi']);
+
+        for ($i = 1; $i <= 12; $i++) {
+            User::factory()->security()->create([
+                'name' => sprintf('Satpam %02d', $i),
+            ]);
+        }
+
+        $pageOne = $this->actingAs($admin)
+            ->get(route('admin.post-assignments.index', ['role' => 'security']));
+
+        $pageOne->assertOk();
+        $pageOne->assertSee('Menampilkan 10 dari 12 akun staf');
+        $pageOne->assertSee('Satpam 01');
+        $pageOne->assertDontSee('Satpam 11');
+        $pageOne->assertSee('role=security&amp;page=2', false);
+
+        $pageTwo = $this->actingAs($admin)
+            ->get(route('admin.post-assignments.index', ['role' => 'security', 'page' => 2]));
+
+        $pageTwo->assertOk();
+        $pageTwo->assertSee('Menampilkan 2 dari 12 akun staf');
+        $pageTwo->assertSee('Satpam 11');
+        $pageTwo->assertSee('Satpam 12');
+    }
 }
