@@ -132,6 +132,7 @@ class AdminPostAssignmentController extends Controller
             ],
             'filter_search' => ['nullable', 'string', 'max:100'],
             'filter_sort' => ['nullable', 'string', Rule::in(self::SORT_OPTIONS)],
+            'filter_page' => ['nullable', 'integer', 'min:1'],
         ]);
 
         $postId = $validated['security_post_id'] ?? null;
@@ -182,6 +183,7 @@ class AdminPostAssignmentController extends Controller
     {
         $filterSearch = trim((string) ($validated['filter_search'] ?? ''));
         $filterSort = $validated['filter_sort'] ?? null;
+        $filterPage = isset($validated['filter_page']) ? (int) $validated['filter_page'] : 1;
 
         return array_filter([
             'role' => $validated['filter_role'] ?? null,
@@ -191,6 +193,7 @@ class AdminPostAssignmentController extends Controller
                 : null,
             'search' => $filterSearch !== '' ? $filterSearch : null,
             'sort' => ($filterSort !== null && $filterSort !== 'name') ? $filterSort : null,
+            'page' => $filterPage > 1 ? $filterPage : null,
         ], fn ($value) => $value !== null);
     }
 
