@@ -64,6 +64,15 @@
             </option>
         </select>
 
+        <label for="filter_per_page">Per Halaman:</label>
+        <select name="per_page" id="filter_per_page">
+            @foreach (\App\Http\Controllers\AdminPostAssignmentController::PER_PAGE_OPTIONS as $perPageOption)
+                <option value="{{ $perPageOption }}" {{ ($perPage ?? 10) === $perPageOption ? 'selected' : '' }}>
+                    {{ $perPageOption }}
+                </option>
+            @endforeach
+        </select>
+
         <button type="submit">Filter</button>
         @if ($hasActiveFilters ?? false)
             <a href="{{ route('admin.post-assignments.index') }}">Reset</a>
@@ -138,6 +147,9 @@
                                 @endif
                                 @if (($selectedSort ?? 'name') !== 'name')
                                     <input type="hidden" name="filter_sort" value="{{ $selectedSort }}">
+                                @endif
+                                @if (($perPage ?? 10) !== 10)
+                                    <input type="hidden" name="filter_per_page" value="{{ $perPage }}">
                                 @endif
                                 @if ($staffUsers->currentPage() > 1)
                                     <input type="hidden" name="filter_page" value="{{ $staffUsers->currentPage() }}">

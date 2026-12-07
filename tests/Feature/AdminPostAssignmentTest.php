@@ -537,4 +537,40 @@ class AdminPostAssignmentTest extends TestCase
         $response->assertSee("{$lastOnPageTwo->name} berhasil ditugaskan ke {$post->name}.");
         $response->assertSee('Menampilkan 10 akun staf');
     }
+
+    public function test_post_assignment_page_supports_per_page_option_and_preserves_it_on_update(): void
+    {
+        $post = SecurityPost::create(['name' => 'Pos Gerbang Utama', 'is_active' => true]);
+        $admin = User::factory()->admin()->create(['name' => 'Admin PerPage']);
+
+        $staffList = [];
+        for ($i = 1; $i <= 11; $i++) {
+            $staffList[] = User::factory()->security()->create([
+                'name' => sprintf('Satpam PerPage %02d', $i),
+            ]);
+        }
+
+        $page = $this->actingAs($admin)
+            ->get(route('admin.post-assignments.index', ['per_page' => 25]));
+
+        $page->assertOk();
+        $page->assertSee('Menampilkan 12 akun staf');
+        $page->assertSee('Satpam PerPage 11');
+        $page->assertSee('name="filter_per_page" value="25"', false);
+
+        $this->actingAs($admin)
+            ->get(route('admin.post-assignments.index', ['per_page' => 99]))
+            ->assertSessionHasErrors('per_page');
+
+        $target = end($staffList);
+
+        $updateResponse = $this->actingAs($admin)
+            ->patch(route('admin.post-assignments.update', $target), [
+                'security_post_id' => $post->id,
+                'filter_per_page' => 25,
+            ]);
+
+        $updateResponse->assertRedirect(route('admin.post-assignments.index', ['per_page' => 25]));
+        $this->assertSame($post->id, $target->fresh()->security_post_id);
+    }
 }
