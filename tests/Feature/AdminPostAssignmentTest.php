@@ -480,4 +480,61 @@ class AdminPostAssignmentTest extends TestCase
         $updateResponse->assertRedirect(route('admin.post-assignments.index', ['page' => 2]));
         $this->assertSame($activePost->id, $targetOnPageTwo->fresh()->security_post_id);
     }
+
+    public function test_out_of_range_page_redirects_to_last_valid_page_and_preserves_filters(): void
+    {
+        $admin = User::factory()->admin()->create(['name' => 'Admin Utama']);
+
+        for ($i = 1; $i <= 12; $i++) {
+            User::factory()->security()->create([
+                'name' => sprintf('Satpam %02d', $i),
+            ]);
+        }
+
+        $response = $this->actingAs($admin)
+            ->get(route('admin.post-assignments.index', [
+                'role' => 'security',
+                'page' => 5,
+            ]));
+
+        $response->assertRedirect(route('admin.post-assignments.index', [
+            'role' => 'security',
+            'page' => 2,
+        ]));
+
+        $this->actingAs($admin)
+            ->get(route('admin.post-assignments.index', ['page' => ['1']]))
+            ->assertSessionHasErrors('page');
+
+        $this->actingAs($admin)
+            ->get(route('admin.post-assignments.index', ['page' => 0]))
+            ->assertSessionHasErrors('page');
+    }
+
+    public function test_clearing_last_item_on_page_two_redirects_to_page_one_with_flash_message(): void
+    {
+        $post = SecurityPost::create(['name' => 'Pos Gerbang Utama', 'is_active' => true]);
+        $admin = User::factory()->admin()->create(['security_post_id' => $post->id]);
+
+        $unassigned = [];
+        for ($i = 1; $i <= 11; $i++) {
+            $unassigned[] = User::factory()->security()->create([
+                'name' => sprintf('Satpam Kosong %02d', $i),
+            ]);
+        }
+
+        $lastOnPageTwo = end($unassigned);
+
+        $response = $this->actingAs($admin)
+            ->followingRedirects()
+            ->patch(route('admin.post-assignments.update', $lastOnPageTwo), [
+                'security_post_id' => $post->id,
+                'filter_assignment' => 'unassigned',
+                'filter_page' => 2,
+            ]);
+
+        $response->assertOk();
+        $response->assertSee("{$lastOnPageTwo->name} berhasil ditugaskan ke {$post->name}.");
+        $response->assertSee('Menampilkan 10 akun staf');
+    }
 }

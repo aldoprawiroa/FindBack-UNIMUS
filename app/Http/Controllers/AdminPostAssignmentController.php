@@ -29,7 +29,7 @@ class AdminPostAssignmentController extends Controller
     /**
      * Tampilkan daftar petugas/admin dan pos satpam aktif untuk penugasan.
      */
-    public function index(Request $request): View
+    public function index(Request $request): View|RedirectResponse
     {
         Gate::authorize('viewAny', User::class);
 
@@ -43,6 +43,7 @@ class AdminPostAssignmentController extends Controller
             ],
             'search' => ['nullable', 'string', 'max:100'],
             'sort' => ['nullable', 'string', Rule::in(self::SORT_OPTIONS)],
+            'page' => ['nullable', 'integer', 'min:1'],
         ]);
 
         $selectedRole = $validated['role'] ?? null;
@@ -80,6 +81,23 @@ class AdminPostAssignmentController extends Controller
         };
 
         $staffUsers = $staffUsersQuery->paginate(10)->withQueryString();
+
+        if ($staffUsers->isEmpty() && $staffUsers->currentPage() > 1 && $staffUsers->lastPage() >= 1) {
+            if ($request->session()->has('success')) {
+                $request->session()->reflash();
+            }
+
+            $parameters = array_filter([
+                'role' => $selectedRole,
+                'assignment' => $selectedAssignment,
+                'security_post_id' => $selectedPostId,
+                'search' => $search !== '' ? $search : null,
+                'sort' => $selectedSort !== 'name' ? $selectedSort : null,
+                'page' => $staffUsers->lastPage() > 1 ? $staffUsers->lastPage() : null,
+            ], fn ($value) => $value !== null);
+
+            return redirect()->route('admin.post-assignments.index', $parameters);
+        }
 
         $securityPosts = SecurityPost::query()
             ->where('is_active', true)
