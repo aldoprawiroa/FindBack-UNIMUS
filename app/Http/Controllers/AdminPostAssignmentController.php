@@ -26,6 +26,11 @@ class AdminPostAssignmentController extends Controller
         'unassigned_first',
     ];
 
+    public const DEFAULT_PER_PAGE = 10;
+
+    /** @var list<int> */
+    public const PER_PAGE_OPTIONS = [10, 25, 50];
+
     /**
      * Tampilkan daftar petugas/admin dan pos satpam aktif untuk penugasan.
      */
@@ -43,6 +48,7 @@ class AdminPostAssignmentController extends Controller
             ],
             'search' => ['nullable', 'string', 'max:100'],
             'sort' => ['nullable', 'string', Rule::in(self::SORT_OPTIONS)],
+            'per_page' => ['nullable', 'integer', Rule::in(self::PER_PAGE_OPTIONS)],
             'page' => ['nullable', 'integer', 'min:1'],
         ]);
 
@@ -51,11 +57,13 @@ class AdminPostAssignmentController extends Controller
         $selectedPostId = isset($validated['security_post_id']) ? (int) $validated['security_post_id'] : null;
         $search = trim((string) ($validated['search'] ?? ''));
         $selectedSort = $validated['sort'] ?? 'name';
+        $perPage = isset($validated['per_page']) ? (int) $validated['per_page'] : self::DEFAULT_PER_PAGE;
         $hasActiveFilters = $selectedRole !== null
             || $selectedAssignment !== null
             || $selectedPostId !== null
             || $search !== ''
-            || $selectedSort !== 'name';
+            || $selectedSort !== 'name'
+            || $perPage !== self::DEFAULT_PER_PAGE;
 
         $staffUsersQuery = User::query()
             ->with('securityPost')
@@ -80,23 +88,22 @@ class AdminPostAssignmentController extends Controller
             default => $staffUsersQuery->orderBy('name'),
         };
 
-        $staffUsers = $staffUsersQuery->paginate(10)->withQueryString();
+        $staffUsers = $staffUsersQuery->paginate($perPage)->withQueryString();
 
         if ($staffUsers->isEmpty() && $staffUsers->currentPage() > 1 && $staffUsers->lastPage() >= 1) {
             if ($request->session()->has('success')) {
                 $request->session()->reflash();
             }
 
-            $parameters = array_filter([
-                'role' => $selectedRole,
-                'assignment' => $selectedAssignment,
-                'security_post_id' => $selectedPostId,
-                'search' => $search !== '' ? $search : null,
-                'sort' => $selectedSort !== 'name' ? $selectedSort : null,
-                'page' => $staffUsers->lastPage() > 1 ? $staffUsers->lastPage() : null,
-            ], fn ($value) => $value !== null);
-
-            return redirect()->route('admin.post-assignments.index', $parameters);
+            return redirect()->route('admin.post-assignments.index', $this->buildIndexParameters(
+                role: $selectedRole,
+                assignment: $selectedAssignment,
+                securityPostId: $selectedPostId,
+                search: $search,
+                sort: $selectedSort,
+                perPage: $perPage,
+                page: $staffUsers->lastPage(),
+            ));
         }
 
         $securityPosts = SecurityPost::query()
@@ -122,6 +129,7 @@ class AdminPostAssignmentController extends Controller
             'selectedPostId',
             'search',
             'selectedSort',
+            'perPage',
             'hasActiveFilters',
             'unassignedCount',
             'inactiveAssignedCount'
@@ -150,6 +158,7 @@ class AdminPostAssignmentController extends Controller
             ],
             'filter_search' => ['nullable', 'string', 'max:100'],
             'filter_sort' => ['nullable', 'string', Rule::in(self::SORT_OPTIONS)],
+            'filter_per_page' => ['nullable', 'integer', Rule::in(self::PER_PAGE_OPTIONS)],
             'filter_page' => ['nullable', 'integer', 'min:1'],
         ]);
 
@@ -199,19 +208,39 @@ class AdminPostAssignmentController extends Controller
      */
     private function extractFilters(array $validated): array
     {
-        $filterSearch = trim((string) ($validated['filter_search'] ?? ''));
-        $filterSort = $validated['filter_sort'] ?? null;
-        $filterPage = isset($validated['filter_page']) ? (int) $validated['filter_page'] : 1;
-
-        return array_filter([
-            'role' => $validated['filter_role'] ?? null,
-            'assignment' => $validated['filter_assignment'] ?? null,
-            'security_post_id' => isset($validated['filter_security_post_id'])
+        return $this->buildIndexParameters(
+            role: $validated['filter_role'] ?? null,
+            assignment: $validated['filter_assignment'] ?? null,
+            securityPostId: isset($validated['filter_security_post_id'])
                 ? (int) $validated['filter_security_post_id']
                 : null,
-            'search' => $filterSearch !== '' ? $filterSearch : null,
-            'sort' => ($filterSort !== null && $filterSort !== 'name') ? $filterSort : null,
-            'page' => $filterPage > 1 ? $filterPage : null,
+            search: trim((string) ($validated['filter_search'] ?? '')),
+            sort: $validated['filter_sort'] ?? 'name',
+            perPage: isset($validated['filter_per_page']) ? (int) $validated['filter_per_page'] : self::DEFAULT_PER_PAGE,
+            page: isset($validated['filter_page']) ? (int) $validated['filter_page'] : 1,
+        );
+    }
+
+    /**
+     * @return array<string, int|string>
+     */
+    private function buildIndexParameters(
+        ?string $role = null,
+        ?string $assignment = null,
+        ?int $securityPostId = null,
+        string $search = '',
+        string $sort = 'name',
+        int $perPage = self::DEFAULT_PER_PAGE,
+        int $page = 1,
+    ): array {
+        return array_filter([
+            'role' => $role,
+            'assignment' => $assignment,
+            'security_post_id' => $securityPostId,
+            'search' => $search !== '' ? $search : null,
+            'sort' => $sort !== 'name' ? $sort : null,
+            'per_page' => $perPage !== self::DEFAULT_PER_PAGE ? $perPage : null,
+            'page' => $page > 1 ? $page : null,
         ], fn ($value) => $value !== null);
     }
 
