@@ -70,7 +70,15 @@
         @endif
     </form>
 
-    <p>Menampilkan {{ $staffUsers->count() }}{{ $staffUsers->total() > $staffUsers->count() ? " dari {$staffUsers->total()}" : '' }} akun staf ({{ $unassignedCount }} belum ditugaskan{{ ($inactiveAssignedCount ?? 0) > 0 ? ", {$inactiveAssignedCount} di pos nonaktif" : '' }}).</p>
+    <p>
+        Menampilkan {{ $staffUsers->count() }}{{ $staffUsers->total() > $staffUsers->count() ? " dari {$staffUsers->total()}" : '' }} akun staf ({{ $unassignedCount }} belum ditugaskan{{ ($inactiveAssignedCount ?? 0) > 0 ? ", {$inactiveAssignedCount} di pos nonaktif" : '' }}).
+        @if ($unassignedCount > 0 && ($selectedAssignment ?? null) !== 'unassigned')
+            <a href="{{ route('admin.post-assignments.index', ['assignment' => 'unassigned']) }}">Filter belum ditugaskan</a>
+        @endif
+        @if (($inactiveAssignedCount ?? 0) > 0 && ($selectedAssignment ?? null) !== 'inactive_post')
+            <a href="{{ route('admin.post-assignments.index', ['assignment' => 'inactive_post']) }}">Filter pos tidak aktif</a>
+        @endif
+    </p>
 
     @if (session('success'))
         <p role="status">{{ session('success') }}</p>
@@ -130,6 +138,9 @@
                                 @endif
                                 @if (($selectedSort ?? 'name') !== 'name')
                                     <input type="hidden" name="filter_sort" value="{{ $selectedSort }}">
+                                @endif
+                                @if ($staffUsers->currentPage() > 1)
+                                    <input type="hidden" name="filter_page" value="{{ $staffUsers->currentPage() }}">
                                 @endif
 
                                 <label for="security_post_id_{{ $staff->id }}" class="sr-only">

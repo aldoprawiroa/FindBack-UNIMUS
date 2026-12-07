@@ -444,4 +444,97 @@ class AdminPostAssignmentTest extends TestCase
         $pageTwo->assertSee('Satpam 11');
         $pageTwo->assertSee('Satpam 12');
     }
+
+    public function test_updating_post_assignment_preserves_page_and_shows_quick_filter_links(): void
+    {
+        $activePost = SecurityPost::create(['name' => 'Pos Gerbang Utama', 'is_active' => true]);
+        $inactivePost = SecurityPost::create(['name' => 'Pos Lama', 'is_active' => false]);
+        $admin = User::factory()->admin()->create([
+            'name' => 'Admin Utama',
+            'security_post_id' => $activePost->id,
+        ]);
+
+        $staffList = [];
+        for ($i = 1; $i <= 11; $i++) {
+            $staffList[] = User::factory()->security($i === 1 ? $inactivePost : null)->create([
+                'name' => sprintf('Satpam Page %02d', $i),
+            ]);
+        }
+
+        $pageTwo = $this->actingAs($admin)
+            ->get(route('admin.post-assignments.index', ['page' => 2]));
+
+        $pageTwo->assertOk();
+        $pageTwo->assertSee('Filter belum ditugaskan');
+        $pageTwo->assertSee('Filter pos tidak aktif');
+        $pageTwo->assertSee('name="filter_page" value="2"', false);
+
+        $targetOnPageTwo = end($staffList);
+
+        $updateResponse = $this->actingAs($admin)
+            ->patch(route('admin.post-assignments.update', $targetOnPageTwo), [
+                'security_post_id' => $activePost->id,
+                'filter_page' => 2,
+            ]);
+
+        $updateResponse->assertRedirect(route('admin.post-assignments.index', ['page' => 2]));
+        $this->assertSame($activePost->id, $targetOnPageTwo->fresh()->security_post_id);
+    }
+
+    public function test_out_of_range_page_redirects_to_last_valid_page_and_preserves_filters(): void
+    {
+        $admin = User::factory()->admin()->create(['name' => 'Admin Utama']);
+
+        for ($i = 1; $i <= 12; $i++) {
+            User::factory()->security()->create([
+                'name' => sprintf('Satpam %02d', $i),
+            ]);
+        }
+
+        $response = $this->actingAs($admin)
+            ->get(route('admin.post-assignments.index', [
+                'role' => 'security',
+                'page' => 5,
+            ]));
+
+        $response->assertRedirect(route('admin.post-assignments.index', [
+            'role' => 'security',
+            'page' => 2,
+        ]));
+
+        $this->actingAs($admin)
+            ->get(route('admin.post-assignments.index', ['page' => ['1']]))
+            ->assertSessionHasErrors('page');
+
+        $this->actingAs($admin)
+            ->get(route('admin.post-assignments.index', ['page' => 0]))
+            ->assertSessionHasErrors('page');
+    }
+
+    public function test_clearing_last_item_on_page_two_redirects_to_page_one_with_flash_message(): void
+    {
+        $post = SecurityPost::create(['name' => 'Pos Gerbang Utama', 'is_active' => true]);
+        $admin = User::factory()->admin()->create(['security_post_id' => $post->id]);
+
+        $unassigned = [];
+        for ($i = 1; $i <= 11; $i++) {
+            $unassigned[] = User::factory()->security()->create([
+                'name' => sprintf('Satpam Kosong %02d', $i),
+            ]);
+        }
+
+        $lastOnPageTwo = end($unassigned);
+
+        $response = $this->actingAs($admin)
+            ->followingRedirects()
+            ->patch(route('admin.post-assignments.update', $lastOnPageTwo), [
+                'security_post_id' => $post->id,
+                'filter_assignment' => 'unassigned',
+                'filter_page' => 2,
+            ]);
+
+        $response->assertOk();
+        $response->assertSee("{$lastOnPageTwo->name} berhasil ditugaskan ke {$post->name}.");
+        $response->assertSee('Menampilkan 10 akun staf');
+    }
 }
