@@ -79,13 +79,19 @@
         @endif
     </form>
 
+    @php
+        $quickFilterBase = ($perPage ?? 10) !== 10 ? ['per_page' => $perPage] : [];
+    @endphp
+
     <p>
         Menampilkan {{ $staffUsers->count() }}{{ $staffUsers->total() > $staffUsers->count() ? " dari {$staffUsers->total()}" : '' }} akun staf ({{ $unassignedCount }} belum ditugaskan{{ ($inactiveAssignedCount ?? 0) > 0 ? ", {$inactiveAssignedCount} di pos nonaktif" : '' }}).
+        <a href="{{ route('admin.post-assignments.index', [...$quickFilterBase, 'role' => \App\Models\User::ROLE_ADMIN]) }}">Admin: {{ $adminCount ?? 0 }}</a>
+        <a href="{{ route('admin.post-assignments.index', [...$quickFilterBase, 'role' => \App\Models\User::ROLE_SECURITY]) }}">Security: {{ $securityCount ?? 0 }}</a>
         @if ($unassignedCount > 0 && ($selectedAssignment ?? null) !== 'unassigned')
-            <a href="{{ route('admin.post-assignments.index', ['assignment' => 'unassigned']) }}">Filter belum ditugaskan</a>
+            <a href="{{ route('admin.post-assignments.index', [...$quickFilterBase, 'assignment' => 'unassigned']) }}">Filter belum ditugaskan</a>
         @endif
         @if (($inactiveAssignedCount ?? 0) > 0 && ($selectedAssignment ?? null) !== 'inactive_post')
-            <a href="{{ route('admin.post-assignments.index', ['assignment' => 'inactive_post']) }}">Filter pos tidak aktif</a>
+            <a href="{{ route('admin.post-assignments.index', [...$quickFilterBase, 'assignment' => 'inactive_post']) }}">Filter pos tidak aktif</a>
         @endif
     </p>
 
@@ -119,7 +125,7 @@
             <tbody>
                 @foreach ($staffUsers as $staff)
                     <tr>
-                        <td>{{ $staff->name }}</td>
+                        <td>{{ $staff->name }}@if ($staff->is(auth()->user())) (Anda)@endif</td>
                         <td>{{ $staff->email }}</td>
                         <td>{{ ucfirst($staff->role) }}</td>
                         <td>

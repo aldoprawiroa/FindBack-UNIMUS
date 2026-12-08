@@ -121,6 +121,15 @@ class AdminPostAssignmentController extends Controller
             ->withInactiveSecurityPost()
             ->count();
 
+        $roleCounts = User::query()
+            ->staff()
+            ->selectRaw('role, COUNT(*) as total')
+            ->groupBy('role')
+            ->pluck('total', 'role');
+
+        $adminCount = (int) ($roleCounts[User::ROLE_ADMIN] ?? 0);
+        $securityCount = (int) ($roleCounts[User::ROLE_SECURITY] ?? 0);
+
         return view('admin.post-assignments.index', compact(
             'staffUsers',
             'securityPosts',
@@ -132,7 +141,9 @@ class AdminPostAssignmentController extends Controller
             'perPage',
             'hasActiveFilters',
             'unassignedCount',
-            'inactiveAssignedCount'
+            'inactiveAssignedCount',
+            'adminCount',
+            'securityCount'
         ));
     }
 

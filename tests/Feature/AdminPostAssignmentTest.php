@@ -573,4 +573,21 @@ class AdminPostAssignmentTest extends TestCase
         $updateResponse->assertRedirect(route('admin.post-assignments.index', ['per_page' => 25]));
         $this->assertSame($post->id, $target->fresh()->security_post_id);
     }
+
+    public function test_post_assignment_page_marks_current_admin_and_renders_role_quick_filters(): void
+    {
+        $admin = User::factory()->admin()->create(['name' => 'Admin Login']);
+        User::factory()->security()->create(['name' => 'Satpam Satu']);
+        User::factory()->security()->create(['name' => 'Satpam Dua']);
+
+        $response = $this->actingAs($admin)
+            ->get(route('admin.post-assignments.index', ['per_page' => 25]));
+
+        $response->assertOk();
+        $response->assertSee('Admin Login (Anda)');
+        $response->assertSee('Admin: 1');
+        $response->assertSee('Security: 2');
+        $response->assertSee('per_page=25&amp;role=security', false);
+        $response->assertSee('per_page=25&amp;assignment=unassigned', false);
+    }
 }
