@@ -108,6 +108,7 @@ class AdminPostAssignmentController extends Controller
 
         $securityPosts = SecurityPost::query()
             ->where('is_active', true)
+            ->withCount(['assignedUsers' => fn ($query) => $query->staff()])
             ->orderBy('name')
             ->get();
 

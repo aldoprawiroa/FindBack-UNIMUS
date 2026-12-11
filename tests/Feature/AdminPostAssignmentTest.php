@@ -590,4 +590,22 @@ class AdminPostAssignmentTest extends TestCase
         $response->assertSee('per_page=25&amp;role=security', false);
         $response->assertSee('per_page=25&amp;assignment=unassigned', false);
     }
+
+    public function test_post_assignment_page_shows_staff_counts_per_active_post_and_toggles_role_quick_filters(): void
+    {
+        $postA = SecurityPost::create(['name' => 'Pos Gerbang Utama', 'is_active' => true]);
+        $postB = SecurityPost::create(['name' => 'Pos Gedung A', 'is_active' => true]);
+
+        $admin = User::factory()->admin()->create(['security_post_id' => $postA->id]);
+        User::factory()->security($postA)->create();
+        User::factory()->mahasiswa()->create(['security_post_id' => $postB->id]);
+
+        $response = $this->actingAs($admin)
+            ->get(route('admin.post-assignments.index', ['role' => 'security']));
+
+        $response->assertOk();
+        $response->assertSee('Pos Gerbang Utama (2)');
+        $response->assertSee('Pos Gedung A (0)');
+        $response->assertSee('aria-current="true"><strong>Security: 1</strong>', false);
+    }
 }

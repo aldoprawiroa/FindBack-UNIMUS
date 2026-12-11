@@ -46,7 +46,7 @@
             <option value="">Semua Pos</option>
             @foreach ($securityPosts as $post)
                 <option value="{{ $post->id }}" {{ ($selectedPostId ?? null) === $post->id ? 'selected' : '' }}>
-                    {{ $post->name }}
+                    {{ $post->name }} ({{ $post->assigned_users_count }})
                 </option>
             @endforeach
         </select>
@@ -85,8 +85,16 @@
 
     <p>
         Menampilkan {{ $staffUsers->count() }}{{ $staffUsers->total() > $staffUsers->count() ? " dari {$staffUsers->total()}" : '' }} akun staf ({{ $unassignedCount }} belum ditugaskan{{ ($inactiveAssignedCount ?? 0) > 0 ? ", {$inactiveAssignedCount} di pos nonaktif" : '' }}).
-        <a href="{{ route('admin.post-assignments.index', [...$quickFilterBase, 'role' => \App\Models\User::ROLE_ADMIN]) }}">Admin: {{ $adminCount ?? 0 }}</a>
-        <a href="{{ route('admin.post-assignments.index', [...$quickFilterBase, 'role' => \App\Models\User::ROLE_SECURITY]) }}">Security: {{ $securityCount ?? 0 }}</a>
+        @if (($selectedRole ?? null) === \App\Models\User::ROLE_ADMIN)
+            <a href="{{ route('admin.post-assignments.index', $quickFilterBase) }}" aria-current="true"><strong>Admin: {{ $adminCount ?? 0 }}</strong></a>
+        @else
+            <a href="{{ route('admin.post-assignments.index', [...$quickFilterBase, 'role' => \App\Models\User::ROLE_ADMIN]) }}">Admin: {{ $adminCount ?? 0 }}</a>
+        @endif
+        @if (($selectedRole ?? null) === \App\Models\User::ROLE_SECURITY)
+            <a href="{{ route('admin.post-assignments.index', $quickFilterBase) }}" aria-current="true"><strong>Security: {{ $securityCount ?? 0 }}</strong></a>
+        @else
+            <a href="{{ route('admin.post-assignments.index', [...$quickFilterBase, 'role' => \App\Models\User::ROLE_SECURITY]) }}">Security: {{ $securityCount ?? 0 }}</a>
+        @endif
         @if ($unassignedCount > 0 && ($selectedAssignment ?? null) !== 'unassigned')
             <a href="{{ route('admin.post-assignments.index', [...$quickFilterBase, 'assignment' => 'unassigned']) }}">Filter belum ditugaskan</a>
         @endif
