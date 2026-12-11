@@ -28,6 +28,14 @@ class User extends Authenticatable
     public const ROLE_DOSEN = 'dosen';
 
     /** @var list<string> */
+    public const ROLES = [
+        self::ROLE_ADMIN,
+        self::ROLE_SECURITY,
+        self::ROLE_MAHASISWA,
+        self::ROLE_DOSEN,
+    ];
+
+    /** @var list<string> */
     public const STAFF_ROLES = [
         self::ROLE_ADMIN,
         self::ROLE_SECURITY,
