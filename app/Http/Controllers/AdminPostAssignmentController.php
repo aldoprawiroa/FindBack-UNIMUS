@@ -69,18 +69,11 @@ class AdminPostAssignmentController extends Controller
             ->with('securityPost')
             ->staff()
             ->when($selectedRole !== null, fn ($query) => $query->where('role', $selectedRole))
-            ->when($selectedAssignment === 'assigned', fn ($query) => $query->whereNotNull('security_post_id'))
+            ->when($selectedAssignment === 'assigned', fn ($query) => $query->withSecurityPost())
             ->when($selectedAssignment === 'unassigned', fn ($query) => $query->withoutSecurityPost())
             ->when($selectedAssignment === 'inactive_post', fn ($query) => $query->withInactiveSecurityPost())
             ->when($selectedPostId !== null, fn ($query) => $query->where('security_post_id', $selectedPostId))
-            ->when($search !== '', function ($query) use ($search) {
-                $escaped = str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $search);
-
-                $query->where(function ($subQuery) use ($escaped) {
-                    $subQuery->where('name', 'like', "%{$escaped}%")
-                        ->orWhere('email', 'like', "%{$escaped}%");
-                });
-            });
+            ->when($search !== '', fn ($query) => $query->searchIdentity($search));
 
         match ($selectedSort) {
             'role' => $staffUsersQuery->orderBy('role')->orderBy('name'),

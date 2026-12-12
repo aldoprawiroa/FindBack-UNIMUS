@@ -608,4 +608,32 @@ class AdminPostAssignmentTest extends TestCase
         $response->assertSee('Pos Gedung A (0)');
         $response->assertSee('aria-current="true"><strong>Security: 1</strong>', false);
     }
+
+    public function test_quick_filters_preserve_sort_and_toggle_assignment_filters(): void
+    {
+        $inactivePost = SecurityPost::create(['name' => 'Pos Lama', 'is_active' => false]);
+        $admin = User::factory()->admin()->create();
+        User::factory()->security($inactivePost)->create();
+
+        $unassignedView = $this->actingAs($admin)
+            ->get(route('admin.post-assignments.index', [
+                'assignment' => 'unassigned',
+                'sort' => 'unassigned_first',
+                'per_page' => 25,
+            ]));
+
+        $unassignedView->assertOk();
+        $unassignedView->assertSee('aria-current="true"><strong>Filter belum ditugaskan</strong>', false);
+        $unassignedView->assertSee('sort=unassigned_first&amp;per_page=25&amp;role=security', false);
+
+        $inactiveView = $this->actingAs($admin)
+            ->get(route('admin.post-assignments.index', [
+                'assignment' => 'inactive_post',
+                'sort' => 'role',
+            ]));
+
+        $inactiveView->assertOk();
+        $inactiveView->assertSee('aria-current="true"><strong>Filter pos tidak aktif</strong>', false);
+        $inactiveView->assertSee('sort=role&amp;assignment=unassigned', false);
+    }
 }

@@ -97,6 +97,14 @@ class User extends Authenticatable
     }
 
     /**
+     * Batasi query untuk pengguna yang sudah memiliki penugasan pos satpam.
+     */
+    public function scopeWithSecurityPost(Builder $query): Builder
+    {
+        return $query->whereNotNull('security_post_id');
+    }
+
+    /**
      * Batasi query untuk pengguna yang belum memiliki penugasan pos satpam.
      */
     public function scopeWithoutSecurityPost(Builder $query): Builder
@@ -110,6 +118,20 @@ class User extends Authenticatable
     public function scopeWithInactiveSecurityPost(Builder $query): Builder
     {
         return $query->whereHas('securityPost', fn (Builder $postQuery) => $postQuery->where('is_active', false));
+    }
+
+    /**
+     * Cari pengguna berdasarkan nama atau email secara aman terhadap wildcard LIKE.
+     */
+    public function scopeSearchIdentity(Builder $query, string $search): Builder
+    {
+        $escaped = str_replace(['!', '%', '_'], ['!!', '!%', '!_'], trim($search));
+        $pattern = "%{$escaped}%";
+
+        return $query->where(function (Builder $subQuery) use ($pattern) {
+            $subQuery->whereRaw("name LIKE ? ESCAPE '!'", [$pattern])
+                ->orWhereRaw("email LIKE ? ESCAPE '!'", [$pattern]);
+        });
     }
 
     public function isStaff(): bool
