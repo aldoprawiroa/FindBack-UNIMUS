@@ -636,4 +636,33 @@ class AdminPostAssignmentTest extends TestCase
         $inactiveView->assertSee('aria-current="true"><strong>Filter pos tidak aktif</strong>', false);
         $inactiveView->assertSee('sort=role&amp;assignment=unassigned', false);
     }
+
+    public function test_quick_unassign_button_renders_only_for_assigned_staff_and_preserves_filters(): void
+    {
+        $inactivePost = SecurityPost::create(['name' => 'Pos Lama', 'is_active' => false]);
+        $admin = User::factory()->admin()->create(['name' => 'Admin Kosong']);
+        $stuckSecurity = User::factory()->security($inactivePost)->create(['name' => 'Satpam Tertaut']);
+
+        $unassignedPage = $this->actingAs($admin)
+            ->get(route('admin.post-assignments.index', ['assignment' => 'unassigned']));
+
+        $unassignedPage->assertOk();
+        $unassignedPage->assertDontSee('Lepas Pos');
+
+        $inactivePage = $this->actingAs($admin)
+            ->get(route('admin.post-assignments.index', ['assignment' => 'inactive_post']));
+
+        $inactivePage->assertOk();
+        $inactivePage->assertSee('Lepas Pos');
+        $inactivePage->assertSee('name="filter_assignment" value="inactive_post"', false);
+
+        $unassignResponse = $this->actingAs($admin)
+            ->patch(route('admin.post-assignments.update', $stuckSecurity), [
+                'security_post_id' => '',
+                'filter_assignment' => 'inactive_post',
+            ]);
+
+        $unassignResponse->assertRedirect(route('admin.post-assignments.index', ['assignment' => 'inactive_post']));
+        $this->assertNull($stuckSecurity->fresh()->security_post_id);
+    }
 }
