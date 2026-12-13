@@ -151,30 +151,10 @@
                             @endif
                         </td>
                         <td>
-                            <form method="POST" action="{{ route('admin.post-assignments.update', $staff) }}">
+                            <form method="POST" action="{{ route('admin.post-assignments.update', $staff) }}" style="display: inline;">
                                 @csrf
                                 @method('PATCH')
-                                @if ($selectedRole ?? null)
-                                    <input type="hidden" name="filter_role" value="{{ $selectedRole }}">
-                                @endif
-                                @if ($selectedAssignment ?? null)
-                                    <input type="hidden" name="filter_assignment" value="{{ $selectedAssignment }}">
-                                @endif
-                                @if (($selectedPostId ?? null) !== null)
-                                    <input type="hidden" name="filter_security_post_id" value="{{ $selectedPostId }}">
-                                @endif
-                                @if (($search ?? '') !== '')
-                                    <input type="hidden" name="filter_search" value="{{ $search }}">
-                                @endif
-                                @if (($selectedSort ?? 'name') !== 'name')
-                                    <input type="hidden" name="filter_sort" value="{{ $selectedSort }}">
-                                @endif
-                                @if (($perPage ?? 10) !== 10)
-                                    <input type="hidden" name="filter_per_page" value="{{ $perPage }}">
-                                @endif
-                                @if ($staffUsers->currentPage() > 1)
-                                    <input type="hidden" name="filter_page" value="{{ $staffUsers->currentPage() }}">
-                                @endif
+                                @include('admin.post-assignments._filter_inputs')
 
                                 <label for="security_post_id_{{ $staff->id }}" class="sr-only">
                                     Pos untuk {{ $staff->name }}
@@ -191,6 +171,16 @@
 
                                 <button type="submit">Simpan</button>
                             </form>
+
+                            @if ($staff->hasAssignedSecurityPost())
+                                <form method="POST" action="{{ route('admin.post-assignments.update', $staff) }}" style="display: inline;">
+                                    @csrf
+                                    @method('PATCH')
+                                    @include('admin.post-assignments._filter_inputs')
+                                    <input type="hidden" name="security_post_id" value="">
+                                    <button type="submit">Lepas Pos</button>
+                                </form>
+                            @endif
                         </td>
                     </tr>
                 @endforeach
