@@ -41,11 +41,7 @@ class AdminPostAssignmentController extends Controller
         $validated = $request->validate([
             'role' => ['nullable', 'string', Rule::in(User::STAFF_ROLES)],
             'assignment' => ['nullable', 'string', Rule::in(self::ASSIGNMENT_FILTERS)],
-            'security_post_id' => [
-                'nullable',
-                'integer',
-                Rule::exists('security_posts', 'id')->where('is_active', true),
-            ],
+            'security_post_id' => $this->activeSecurityPostRule(),
             'search' => ['nullable', 'string', 'max:100'],
             'sort' => ['nullable', 'string', Rule::in(self::SORT_OPTIONS)],
             'per_page' => ['nullable', 'integer', Rule::in(self::PER_PAGE_OPTIONS)],
@@ -149,18 +145,10 @@ class AdminPostAssignmentController extends Controller
         Gate::authorize('assignSecurityPost', $user);
 
         $validated = $request->validate([
-            'security_post_id' => [
-                'nullable',
-                'integer',
-                Rule::exists('security_posts', 'id')->where('is_active', true),
-            ],
+            'security_post_id' => $this->activeSecurityPostRule(),
             'filter_role' => ['nullable', 'string', Rule::in(User::STAFF_ROLES)],
             'filter_assignment' => ['nullable', 'string', Rule::in(self::ASSIGNMENT_FILTERS)],
-            'filter_security_post_id' => [
-                'nullable',
-                'integer',
-                Rule::exists('security_posts', 'id')->where('is_active', true),
-            ],
+            'filter_security_post_id' => $this->activeSecurityPostRule(),
             'filter_search' => ['nullable', 'string', 'max:100'],
             'filter_sort' => ['nullable', 'string', Rule::in(self::SORT_OPTIONS)],
             'filter_per_page' => ['nullable', 'integer', Rule::in(self::PER_PAGE_OPTIONS)],
@@ -247,6 +235,18 @@ class AdminPostAssignmentController extends Controller
             'per_page' => $perPage !== self::DEFAULT_PER_PAGE ? $perPage : null,
             'page' => $page > 1 ? $page : null,
         ], fn ($value) => $value !== null);
+    }
+
+    /**
+     * @return list<mixed>
+     */
+    private function activeSecurityPostRule(): array
+    {
+        return [
+            'nullable',
+            'integer',
+            Rule::exists('security_posts', 'id')->where('is_active', true),
+        ];
     }
 
     /**
