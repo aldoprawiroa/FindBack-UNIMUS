@@ -144,8 +144,12 @@
                         <td>{{ $staff->email }}</td>
                         <td>{{ ucfirst($staff->role) }}</td>
                         <td>
-                            @if ($staff->securityPost)
-                                {{ $staff->securityPost->name }}@if (! $staff->securityPost->is_active) (Nonaktif)@endif
+                            @if ($staff->hasActiveSecurityPost())
+                                <a href="{{ route('admin.post-assignments.index', [...$quickFilterBase, 'security_post_id' => $staff->securityPost->id]) }}">
+                                    {{ $staff->securityPost->name }}
+                                </a>
+                            @elseif ($staff->securityPost)
+                                {{ $staff->securityPost->name }} (Nonaktif)
                             @else
                                 Belum ditugaskan
                             @endif
@@ -169,7 +173,7 @@
                                     @endforeach
                                 </select>
 
-                                <button type="submit">Simpan</button>
+                                <button type="submit" aria-label="Simpan pos untuk {{ $staff->name }}">Simpan</button>
                             </form>
 
                             @if ($staff->hasAssignedSecurityPost())
@@ -178,7 +182,7 @@
                                     @method('PATCH')
                                     @include('admin.post-assignments._filter_inputs')
                                     <input type="hidden" name="security_post_id" value="">
-                                    <button type="submit">Lepas Pos</button>
+                                    <button type="submit" aria-label="Lepas pos untuk {{ $staff->name }}">Lepas Pos</button>
                                 </form>
                             @endif
                         </td>
