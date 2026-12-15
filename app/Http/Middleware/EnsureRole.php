@@ -13,7 +13,12 @@ class EnsureRole
         Closure $next,
         string ...$roles
     ): Response {
-        if (! $request->user()?->hasRole(...$roles)) {
+        $allowedRoles = array_values(array_filter(
+            array_map('trim', $roles),
+            fn (string $role) => $role !== ''
+        ));
+
+        if ($allowedRoles === [] || ! $request->user()?->hasRole(...$allowedRoles)) {
             abort(403, 'Anda tidak memiliki akses.');
         }
 

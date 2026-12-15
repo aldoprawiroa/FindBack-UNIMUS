@@ -145,9 +145,15 @@
                         <td>{{ ucfirst($staff->role) }}</td>
                         <td>
                             @if ($staff->hasActiveSecurityPost())
-                                <a href="{{ route('admin.post-assignments.index', [...$quickFilterBase, 'security_post_id' => $staff->securityPost->id]) }}">
-                                    {{ $staff->securityPost->name }}
-                                </a>
+                                @if (($selectedPostId ?? null) === $staff->securityPost->id)
+                                    <a href="{{ route('admin.post-assignments.index', $quickFilterBase) }}" aria-current="true">
+                                        <strong>{{ $staff->securityPost->name }}</strong>
+                                    </a>
+                                @else
+                                    <a href="{{ route('admin.post-assignments.index', [...$quickFilterBase, 'security_post_id' => $staff->securityPost->id]) }}">
+                                        {{ $staff->securityPost->name }}
+                                    </a>
+                                @endif
                             @elseif ($staff->securityPost)
                                 {{ $staff->securityPost->name }} (Nonaktif)
                             @else
