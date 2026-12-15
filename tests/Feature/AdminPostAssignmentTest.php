@@ -689,4 +689,21 @@ class AdminPostAssignmentTest extends TestCase
         $response->assertSee('aria-label="Lepas pos untuk Admin Akses"', false);
         $response->assertSee('aria-label="Lepas pos untuk Satpam Lama"', false);
     }
+
+    public function test_active_post_link_in_table_toggles_off_when_already_filtering_by_that_post(): void
+    {
+        $post = SecurityPost::create(['name' => 'Pos Gerbang Utama', 'is_active' => true]);
+        $admin = User::factory()->admin()->create(['security_post_id' => $post->id]);
+
+        $response = $this->actingAs($admin)
+            ->get(route('admin.post-assignments.index', [
+                'security_post_id' => $post->id,
+                'sort' => 'role',
+            ]));
+
+        $response->assertOk();
+        $response->assertSee('aria-current="true">', false);
+        $response->assertSee('<strong>Pos Gerbang Utama</strong>', false);
+        $response->assertDontSee('sort=role&amp;security_post_id='.$post->id, false);
+    }
 }
