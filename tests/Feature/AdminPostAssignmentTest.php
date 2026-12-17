@@ -608,4 +608,102 @@ class AdminPostAssignmentTest extends TestCase
         $response->assertSee('Pos Gedung A (0)');
         $response->assertSee('aria-current="true"><strong>Security: 1</strong>', false);
     }
+
+    public function test_quick_filters_preserve_sort_and_toggle_assignment_filters(): void
+    {
+        $inactivePost = SecurityPost::create(['name' => 'Pos Lama', 'is_active' => false]);
+        $admin = User::factory()->admin()->create();
+        User::factory()->security($inactivePost)->create();
+
+        $unassignedView = $this->actingAs($admin)
+            ->get(route('admin.post-assignments.index', [
+                'assignment' => 'unassigned',
+                'sort' => 'unassigned_first',
+                'per_page' => 25,
+            ]));
+
+        $unassignedView->assertOk();
+        $unassignedView->assertSee('aria-current="true"><strong>Filter belum ditugaskan</strong>', false);
+        $unassignedView->assertSee('sort=unassigned_first&amp;per_page=25&amp;role=security', false);
+
+        $inactiveView = $this->actingAs($admin)
+            ->get(route('admin.post-assignments.index', [
+                'assignment' => 'inactive_post',
+                'sort' => 'role',
+            ]));
+
+        $inactiveView->assertOk();
+        $inactiveView->assertSee('aria-current="true"><strong>Filter pos tidak aktif</strong>', false);
+        $inactiveView->assertSee('sort=role&amp;assignment=unassigned', false);
+    }
+
+    public function test_quick_unassign_button_renders_only_for_assigned_staff_and_preserves_filters(): void
+    {
+        $inactivePost = SecurityPost::create(['name' => 'Pos Lama', 'is_active' => false]);
+        $admin = User::factory()->admin()->create(['name' => 'Admin Kosong']);
+        $stuckSecurity = User::factory()->security($inactivePost)->create(['name' => 'Satpam Tertaut']);
+
+        $unassignedPage = $this->actingAs($admin)
+            ->get(route('admin.post-assignments.index', ['assignment' => 'unassigned']));
+
+        $unassignedPage->assertOk();
+        $unassignedPage->assertDontSee('Lepas Pos');
+
+        $inactivePage = $this->actingAs($admin)
+            ->get(route('admin.post-assignments.index', ['assignment' => 'inactive_post']));
+
+        $inactivePage->assertOk();
+        $inactivePage->assertSee('Lepas Pos');
+        $inactivePage->assertSee('name="filter_assignment" value="inactive_post"', false);
+
+        $unassignResponse = $this->actingAs($admin)
+            ->patch(route('admin.post-assignments.update', $stuckSecurity), [
+                'security_post_id' => '',
+                'filter_assignment' => 'inactive_post',
+            ]);
+
+        $unassignResponse->assertRedirect(route('admin.post-assignments.index', ['assignment' => 'inactive_post']));
+        $this->assertNull($stuckSecurity->fresh()->security_post_id);
+    }
+
+    public function test_active_post_name_in_table_links_to_post_filter_and_buttons_have_staff_aria_labels(): void
+    {
+        $activePost = SecurityPost::create(['name' => 'Pos Gerbang Utama', 'is_active' => true]);
+        $inactivePost = SecurityPost::create(['name' => 'Pos Lama', 'is_active' => false]);
+
+        $admin = User::factory()->admin()->create([
+            'name' => 'Admin Akses',
+            'security_post_id' => $activePost->id,
+        ]);
+        $security = User::factory()->security($inactivePost)->create([
+            'name' => 'Satpam Lama',
+        ]);
+
+        $response = $this->actingAs($admin)
+            ->get(route('admin.post-assignments.index', ['sort' => 'role', 'per_page' => 25]));
+
+        $response->assertOk();
+        $response->assertSee('sort=role&amp;per_page=25&amp;security_post_id='.$activePost->id, false);
+        $response->assertSee('Pos Lama (Nonaktif)');
+        $response->assertSee('aria-label="Simpan pos untuk Admin Akses"', false);
+        $response->assertSee('aria-label="Lepas pos untuk Admin Akses"', false);
+        $response->assertSee('aria-label="Lepas pos untuk Satpam Lama"', false);
+    }
+
+    public function test_active_post_link_in_table_toggles_off_when_already_filtering_by_that_post(): void
+    {
+        $post = SecurityPost::create(['name' => 'Pos Gerbang Utama', 'is_active' => true]);
+        $admin = User::factory()->admin()->create(['security_post_id' => $post->id]);
+
+        $response = $this->actingAs($admin)
+            ->get(route('admin.post-assignments.index', [
+                'security_post_id' => $post->id,
+                'sort' => 'role',
+            ]));
+
+        $response->assertOk();
+        $response->assertSee('aria-current="true">', false);
+        $response->assertSee('<strong>Pos Gerbang Utama</strong>', false);
+        $response->assertDontSee('sort=role&amp;security_post_id='.$post->id, false);
+    }
 }

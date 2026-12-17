@@ -80,7 +80,10 @@
     </form>
 
     @php
-        $quickFilterBase = ($perPage ?? 10) !== 10 ? ['per_page' => $perPage] : [];
+        $quickFilterBase = array_filter([
+            'sort' => ($selectedSort ?? 'name') !== 'name' ? $selectedSort : null,
+            'per_page' => ($perPage ?? 10) !== 10 ? $perPage : null,
+        ], fn ($value) => $value !== null);
     @endphp
 
     <p>
@@ -95,10 +98,14 @@
         @else
             <a href="{{ route('admin.post-assignments.index', [...$quickFilterBase, 'role' => \App\Models\User::ROLE_SECURITY]) }}">Security: {{ $securityCount ?? 0 }}</a>
         @endif
-        @if ($unassignedCount > 0 && ($selectedAssignment ?? null) !== 'unassigned')
+        @if (($selectedAssignment ?? null) === 'unassigned')
+            <a href="{{ route('admin.post-assignments.index', $quickFilterBase) }}" aria-current="true"><strong>Filter belum ditugaskan</strong></a>
+        @elseif ($unassignedCount > 0)
             <a href="{{ route('admin.post-assignments.index', [...$quickFilterBase, 'assignment' => 'unassigned']) }}">Filter belum ditugaskan</a>
         @endif
-        @if (($inactiveAssignedCount ?? 0) > 0 && ($selectedAssignment ?? null) !== 'inactive_post')
+        @if (($selectedAssignment ?? null) === 'inactive_post')
+            <a href="{{ route('admin.post-assignments.index', $quickFilterBase) }}" aria-current="true"><strong>Filter pos tidak aktif</strong></a>
+        @elseif (($inactiveAssignedCount ?? 0) > 0)
             <a href="{{ route('admin.post-assignments.index', [...$quickFilterBase, 'assignment' => 'inactive_post']) }}">Filter pos tidak aktif</a>
         @endif
     </p>
@@ -137,37 +144,27 @@
                         <td>{{ $staff->email }}</td>
                         <td>{{ ucfirst($staff->role) }}</td>
                         <td>
-                            @if ($staff->securityPost)
-                                {{ $staff->securityPost->name }}@if (! $staff->securityPost->is_active) (Nonaktif)@endif
+                            @if ($staff->hasActiveSecurityPost())
+                                @if (($selectedPostId ?? null) === $staff->securityPost->id)
+                                    <a href="{{ route('admin.post-assignments.index', $quickFilterBase) }}" aria-current="true">
+                                        <strong>{{ $staff->securityPost->name }}</strong>
+                                    </a>
+                                @else
+                                    <a href="{{ route('admin.post-assignments.index', [...$quickFilterBase, 'security_post_id' => $staff->securityPost->id]) }}">
+                                        {{ $staff->securityPost->name }}
+                                    </a>
+                                @endif
+                            @elseif ($staff->securityPost)
+                                {{ $staff->securityPost->name }} (Nonaktif)
                             @else
                                 Belum ditugaskan
                             @endif
                         </td>
                         <td>
-                            <form method="POST" action="{{ route('admin.post-assignments.update', $staff) }}">
+                            <form method="POST" action="{{ route('admin.post-assignments.update', $staff) }}" style="display: inline;">
                                 @csrf
                                 @method('PATCH')
-                                @if ($selectedRole ?? null)
-                                    <input type="hidden" name="filter_role" value="{{ $selectedRole }}">
-                                @endif
-                                @if ($selectedAssignment ?? null)
-                                    <input type="hidden" name="filter_assignment" value="{{ $selectedAssignment }}">
-                                @endif
-                                @if (($selectedPostId ?? null) !== null)
-                                    <input type="hidden" name="filter_security_post_id" value="{{ $selectedPostId }}">
-                                @endif
-                                @if (($search ?? '') !== '')
-                                    <input type="hidden" name="filter_search" value="{{ $search }}">
-                                @endif
-                                @if (($selectedSort ?? 'name') !== 'name')
-                                    <input type="hidden" name="filter_sort" value="{{ $selectedSort }}">
-                                @endif
-                                @if (($perPage ?? 10) !== 10)
-                                    <input type="hidden" name="filter_per_page" value="{{ $perPage }}">
-                                @endif
-                                @if ($staffUsers->currentPage() > 1)
-                                    <input type="hidden" name="filter_page" value="{{ $staffUsers->currentPage() }}">
-                                @endif
+                                @include('admin.post-assignments._filter_inputs')
 
                                 <label for="security_post_id_{{ $staff->id }}" class="sr-only">
                                     Pos untuk {{ $staff->name }}
@@ -182,8 +179,18 @@
                                     @endforeach
                                 </select>
 
-                                <button type="submit">Simpan</button>
+                                <button type="submit" aria-label="Simpan pos untuk {{ $staff->name }}">Simpan</button>
                             </form>
+
+                            @if ($staff->hasAssignedSecurityPost())
+                                <form method="POST" action="{{ route('admin.post-assignments.update', $staff) }}" style="display: inline;">
+                                    @csrf
+                                    @method('PATCH')
+                                    @include('admin.post-assignments._filter_inputs')
+                                    <input type="hidden" name="security_post_id" value="">
+                                    <button type="submit" aria-label="Lepas pos untuk {{ $staff->name }}">Lepas Pos</button>
+                                </form>
+                            @endif
                         </td>
                     </tr>
                 @endforeach

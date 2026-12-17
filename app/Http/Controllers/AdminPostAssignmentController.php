@@ -41,11 +41,7 @@ class AdminPostAssignmentController extends Controller
         $validated = $request->validate([
             'role' => ['nullable', 'string', Rule::in(User::STAFF_ROLES)],
             'assignment' => ['nullable', 'string', Rule::in(self::ASSIGNMENT_FILTERS)],
-            'security_post_id' => [
-                'nullable',
-                'integer',
-                Rule::exists('security_posts', 'id')->where('is_active', true),
-            ],
+            'security_post_id' => $this->activeSecurityPostRule(),
             'search' => ['nullable', 'string', 'max:100'],
             'sort' => ['nullable', 'string', Rule::in(self::SORT_OPTIONS)],
             'per_page' => ['nullable', 'integer', Rule::in(self::PER_PAGE_OPTIONS)],
@@ -69,18 +65,11 @@ class AdminPostAssignmentController extends Controller
             ->with('securityPost')
             ->staff()
             ->when($selectedRole !== null, fn ($query) => $query->where('role', $selectedRole))
-            ->when($selectedAssignment === 'assigned', fn ($query) => $query->whereNotNull('security_post_id'))
+            ->when($selectedAssignment === 'assigned', fn ($query) => $query->withSecurityPost())
             ->when($selectedAssignment === 'unassigned', fn ($query) => $query->withoutSecurityPost())
             ->when($selectedAssignment === 'inactive_post', fn ($query) => $query->withInactiveSecurityPost())
             ->when($selectedPostId !== null, fn ($query) => $query->where('security_post_id', $selectedPostId))
-            ->when($search !== '', function ($query) use ($search) {
-                $escaped = str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $search);
-
-                $query->where(function ($subQuery) use ($escaped) {
-                    $subQuery->where('name', 'like', "%{$escaped}%")
-                        ->orWhere('email', 'like', "%{$escaped}%");
-                });
-            });
+            ->when($search !== '', fn ($query) => $query->searchIdentity($search));
 
         match ($selectedSort) {
             'role' => $staffUsersQuery->orderBy('role')->orderBy('name'),
@@ -156,18 +145,10 @@ class AdminPostAssignmentController extends Controller
         Gate::authorize('assignSecurityPost', $user);
 
         $validated = $request->validate([
-            'security_post_id' => [
-                'nullable',
-                'integer',
-                Rule::exists('security_posts', 'id')->where('is_active', true),
-            ],
+            'security_post_id' => $this->activeSecurityPostRule(),
             'filter_role' => ['nullable', 'string', Rule::in(User::STAFF_ROLES)],
             'filter_assignment' => ['nullable', 'string', Rule::in(self::ASSIGNMENT_FILTERS)],
-            'filter_security_post_id' => [
-                'nullable',
-                'integer',
-                Rule::exists('security_posts', 'id')->where('is_active', true),
-            ],
+            'filter_security_post_id' => $this->activeSecurityPostRule(),
             'filter_search' => ['nullable', 'string', 'max:100'],
             'filter_sort' => ['nullable', 'string', Rule::in(self::SORT_OPTIONS)],
             'filter_per_page' => ['nullable', 'integer', Rule::in(self::PER_PAGE_OPTIONS)],
@@ -254,6 +235,18 @@ class AdminPostAssignmentController extends Controller
             'per_page' => $perPage !== self::DEFAULT_PER_PAGE ? $perPage : null,
             'page' => $page > 1 ? $page : null,
         ], fn ($value) => $value !== null);
+    }
+
+    /**
+     * @return list<mixed>
+     */
+    private function activeSecurityPostRule(): array
+    {
+        return [
+            'nullable',
+            'integer',
+            Rule::exists('security_posts', 'id')->where('is_active', true),
+        ];
     }
 
     /**

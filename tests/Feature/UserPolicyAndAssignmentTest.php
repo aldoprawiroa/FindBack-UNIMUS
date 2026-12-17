@@ -181,4 +181,31 @@ class UserPolicyAndAssignmentTest extends TestCase
         $response->assertOk();
         $response->assertSee('[Pos Lama (Nonaktif)]');
     }
+
+    public function test_user_security_post_and_identity_search_scopes(): void
+    {
+        $post = SecurityPost::create(['name' => 'Pos Gerbang', 'is_active' => true]);
+        $assigned = User::factory()->security($post)->create([
+            'name' => 'Budi 100% Satpam',
+            'email' => 'budi.pos@unimus.ac.id',
+        ]);
+        User::factory()->security($post)->create([
+            'name' => 'Budi 1000 Satpam',
+            'email' => 'budi.other@unimus.ac.id',
+        ]);
+        $unassigned = User::factory()->security()->create([
+            'name' => 'Siti Petugas',
+            'email' => 'siti.pos@unimus.ac.id',
+        ]);
+
+        $assignedIds = User::query()->withSecurityPost()->pluck('id')->all();
+        $this->assertContains($assigned->id, $assignedIds);
+        $this->assertNotContains($unassigned->id, $assignedIds);
+
+        $wildcardMatch = User::query()->searchIdentity('100%')->pluck('id')->all();
+        $this->assertSame([$assigned->id], $wildcardMatch);
+
+        $emailMatch = User::query()->searchIdentity('siti.pos')->pluck('id')->all();
+        $this->assertSame([$unassigned->id], $emailMatch);
+    }
 }

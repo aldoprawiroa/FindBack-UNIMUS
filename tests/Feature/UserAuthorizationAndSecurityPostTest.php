@@ -149,6 +149,23 @@ class UserAuthorizationAndSecurityPostTest extends TestCase
         $middleware->handle($request, fn () => response('OK'), 'admin', 'security');
     }
 
+    public function test_ensure_role_middleware_trims_roles_and_rejects_empty_role_list(): void
+    {
+        $middleware = new EnsureRole();
+        $admin = User::factory()->create(['role' => 'admin']);
+
+        $request = Request::create('/test');
+        $request->setUserResolver(fn () => $admin);
+
+        $response = $middleware->handle($request, fn () => response('OK'), ' admin ', ' security ');
+        $this->assertSame(200, $response->getStatusCode());
+
+        $this->expectException(HttpException::class);
+        $this->expectExceptionMessage('Anda tidak memiliki akses.');
+
+        $middleware->handle($request, fn () => response('OK'), '   ');
+    }
+
     public function test_found_item_policy_authorization(): void
     {
         $policy = new FoundItemPolicy();
