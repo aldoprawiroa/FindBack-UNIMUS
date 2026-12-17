@@ -10,6 +10,10 @@
         Halaman pengelolaan pos keamanan FindBack UNIMUS.
     </p>
 
+    <a href="{{ route('admin.posts.create') }}">
+        + Tambah Pos
+    </a>
+
     @if (session('success'))
         <p role="status">{{ session('success') }}</p>
     @endif
