@@ -706,4 +706,47 @@ class AdminPostAssignmentTest extends TestCase
         $response->assertSee('<strong>Pos Gerbang Utama</strong>', false);
         $response->assertDontSee('sort=role&amp;security_post_id='.$post->id, false);
     }
+
+    public function test_post_assignment_page_can_sort_by_security_post_and_toggle_assigned_quick_filter(): void
+    {
+        $postA = SecurityPost::create(['name' => 'Pos Alpha', 'is_active' => true]);
+        $postZ = SecurityPost::create(['name' => 'Pos Zulu', 'is_active' => true]);
+
+        $admin = User::factory()->admin()->create([
+            'name' => 'Admin Zulu',
+            'security_post_id' => $postZ->id,
+        ]);
+        $staffAlpha = User::factory()->security($postA)->create([
+            'name' => 'Satpam Alpha',
+        ]);
+        $unassigned = User::factory()->security()->create([
+            'name' => 'AAA Unassigned',
+        ]);
+
+        $sorted = $this->actingAs($admin)
+            ->get(route('admin.post-assignments.index', ['sort' => 'post']));
+
+        $sorted->assertOk();
+        $sorted->assertSee('Filter sudah ditugaskan (2)');
+        $sorted->assertViewHas('staffUsers', function ($users) use ($staffAlpha, $admin, $unassigned) {
+            $ids = $users->pluck('id')->all();
+
+            return $ids === [$staffAlpha->id, $admin->id, $unassigned->id];
+        });
+
+        $assignedActive = $this->actingAs($admin)
+            ->get(route('admin.post-assignments.index', ['assignment' => 'assigned', 'sort' => 'post']));
+
+        $assignedActive->assertOk();
+        $assignedActive->assertSee('aria-current="true"><strong>Filter sudah ditugaskan (2)</strong>', false);
+
+        $updateResponse = $this->actingAs($admin)
+            ->patch(route('admin.post-assignments.update', $unassigned), [
+                'security_post_id' => $postA->id,
+                'filter_sort' => 'post',
+            ]);
+
+        $updateResponse->assertRedirect(route('admin.post-assignments.index', ['sort' => 'post']));
+        $this->assertSame($postA->id, $unassigned->fresh()->security_post_id);
+    }
 }
