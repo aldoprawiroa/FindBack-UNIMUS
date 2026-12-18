@@ -59,6 +59,9 @@
             <option value="role" {{ ($selectedSort ?? 'name') === 'role' ? 'selected' : '' }}>
                 Peran
             </option>
+            <option value="post" {{ ($selectedSort ?? 'name') === 'post' ? 'selected' : '' }}>
+                Pos Keamanan (A-Z)
+            </option>
             <option value="unassigned_first" {{ ($selectedSort ?? 'name') === 'unassigned_first' ? 'selected' : '' }}>
                 Belum Ditugaskan Dulu
             </option>
@@ -97,6 +100,11 @@
             <a href="{{ route('admin.post-assignments.index', $quickFilterBase) }}" aria-current="true"><strong>Security: {{ $securityCount ?? 0 }}</strong></a>
         @else
             <a href="{{ route('admin.post-assignments.index', [...$quickFilterBase, 'role' => \App\Models\User::ROLE_SECURITY]) }}">Security: {{ $securityCount ?? 0 }}</a>
+        @endif
+        @if (($selectedAssignment ?? null) === 'assigned')
+            <a href="{{ route('admin.post-assignments.index', $quickFilterBase) }}" aria-current="true"><strong>Filter sudah ditugaskan ({{ $assignedCount ?? 0 }})</strong></a>
+        @elseif (($assignedCount ?? 0) > 0)
+            <a href="{{ route('admin.post-assignments.index', [...$quickFilterBase, 'assignment' => 'assigned']) }}">Filter sudah ditugaskan ({{ $assignedCount ?? 0 }})</a>
         @endif
         @if (($selectedAssignment ?? null) === 'unassigned')
             <a href="{{ route('admin.post-assignments.index', $quickFilterBase) }}" aria-current="true"><strong>Filter belum ditugaskan</strong></a>

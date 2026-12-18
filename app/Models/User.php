@@ -127,10 +127,12 @@ class User extends Authenticatable
     {
         $escaped = str_replace(['!', '%', '_'], ['!!', '!%', '!_'], trim($search));
         $pattern = "%{$escaped}%";
+        $nameColumn = $query->qualifyColumn('name');
+        $emailColumn = $query->qualifyColumn('email');
 
-        return $query->where(function (Builder $subQuery) use ($pattern) {
-            $subQuery->whereRaw("name LIKE ? ESCAPE '!'", [$pattern])
-                ->orWhereRaw("email LIKE ? ESCAPE '!'", [$pattern]);
+        return $query->where(function (Builder $subQuery) use ($pattern, $nameColumn, $emailColumn) {
+            $subQuery->whereRaw("{$nameColumn} LIKE ? ESCAPE '!'", [$pattern])
+                ->orWhereRaw("{$emailColumn} LIKE ? ESCAPE '!'", [$pattern]);
         });
     }
 

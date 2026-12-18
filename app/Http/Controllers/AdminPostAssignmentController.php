@@ -23,6 +23,7 @@ class AdminPostAssignmentController extends Controller
     public const SORT_OPTIONS = [
         'name',
         'role',
+        'post',
         'unassigned_first',
     ];
 
@@ -73,6 +74,15 @@ class AdminPostAssignmentController extends Controller
 
         match ($selectedSort) {
             'role' => $staffUsersQuery->orderBy('role')->orderBy('name'),
+            'post' => $staffUsersQuery
+                ->orderByRaw('security_post_id IS NULL')
+                ->orderBy(
+                    SecurityPost::query()
+                        ->select('name')
+                        ->whereColumn('security_posts.id', 'users.security_post_id')
+                        ->limit(1)
+                )
+                ->orderBy('name'),
             'unassigned_first' => $staffUsersQuery->orderByRaw('security_post_id IS NOT NULL')->orderBy('name'),
             default => $staffUsersQuery->orderBy('name'),
         };
@@ -100,6 +110,11 @@ class AdminPostAssignmentController extends Controller
             ->withCount(['assignedUsers' => fn ($query) => $query->staff()])
             ->orderBy('name')
             ->get();
+
+        $assignedCount = User::query()
+            ->staff()
+            ->withSecurityPost()
+            ->count();
 
         $unassignedCount = User::query()
             ->staff()
@@ -130,6 +145,7 @@ class AdminPostAssignmentController extends Controller
             'selectedSort',
             'perPage',
             'hasActiveFilters',
+            'assignedCount',
             'unassignedCount',
             'inactiveAssignedCount',
             'adminCount',
