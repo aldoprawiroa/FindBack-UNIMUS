@@ -13,6 +13,10 @@ use Illuminate\View\View;
 
 class AuthController extends Controller
 {
+    public const MAX_LOGIN_ATTEMPTS = 5;
+
+    public const LOCKOUT_DECAY_SECONDS = 60;
+
     /**
      * Show the login form for guests.
      */
@@ -41,12 +45,12 @@ class AuthController extends Controller
             'password' => ['required', 'string', 'max:255'],
         ]);
 
-        $credentials['email'] = Str::lower(trim($credentials['email']));
+        $credentials['email'] = $this->normalizeEmail($credentials['email']);
 
         $throttleKey = $this->throttleKey($request);
 
-        // Maximum 5 login attempts per minute
-        if (RateLimiter::tooManyAttempts($throttleKey, 5)) {
+        // Maximum failed login attempts per lockout decay window
+        if (RateLimiter::tooManyAttempts($throttleKey, self::MAX_LOGIN_ATTEMPTS)) {
             event(new Lockout($request));
 
             $seconds = RateLimiter::availableIn($throttleKey);
@@ -60,7 +64,7 @@ class AuthController extends Controller
         }
 
         if (! Auth::attempt($credentials, $request->boolean('remember'))) {
-            RateLimiter::hit($throttleKey, 60);
+            RateLimiter::hit($throttleKey, self::LOCKOUT_DECAY_SECONDS);
 
             // Generic error message without revealing whether the email exists
             throw ValidationException::withMessages([
@@ -113,6 +117,14 @@ class AuthController extends Controller
      */
     protected function throttleKey(Request $request): string
     {
-        return Str::transliterate(Str::lower(trim((string) $request->input('email'))).'|'.$request->ip());
+        return Str::transliterate($this->normalizeEmail((string) $request->input('email')).'|'.$request->ip());
+    }
+
+    /**
+     * Normalize email casing and surrounding whitespace consistently.
+     */
+    protected function normalizeEmail(string $email): string
+    {
+        return Str::lower(trim($email));
     }
 }

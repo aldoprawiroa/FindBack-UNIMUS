@@ -394,4 +394,102 @@ class AuthTest extends TestCase
 
         $this->assertGuest();
     }
+
+    /**
+     * Test changing email case or whitespace does not bypass login throttling.
+     */
+    public function test_login_throttling_normalizes_email_case_and_whitespace(): void
+    {
+        Event::fake([Lockout::class]);
+
+        $email = 'throttle.case@unimus.ac.id';
+        $throttleKey = Str::transliterate(Str::lower($email).'|127.0.0.1');
+        RateLimiter::clear($throttleKey);
+
+        $variants = [
+            'throttle.case@unimus.ac.id',
+            'THROTTLE.CASE@UNIMUS.AC.ID',
+            '  Throttle.Case@unimus.ac.id  ',
+            'throttle.CASE@unimus.ac.id',
+            '  throttle.case@UNIMUS.ac.id',
+        ];
+
+        foreach ($variants as $variant) {
+            $this->post(route('login'), [
+                'email' => $variant,
+                'password' => 'wrong-password',
+            ])->assertSessionHasErrors('email');
+        }
+
+        $blockedResponse = $this->post(route('login'), [
+            'email' => '  THROTTLE.CASE@unimus.ac.id  ',
+            'password' => 'wrong-password',
+        ]);
+
+        $blockedResponse->assertSessionHasErrors('email');
+        $errorMessage = session('errors')->getBag('default')->first('email');
+        $this->assertStringContainsString('Too many login attempts', $errorMessage);
+        Event::assertDispatched(Lockout::class);
+    }
+
+    /**
+     * Test successful login clears previously accumulated failed attempts.
+     */
+    public function test_successful_login_clears_previous_failed_attempts(): void
+    {
+        $email = 'reset.throttle@unimus.ac.id';
+        $throttleKey = Str::transliterate(Str::lower($email).'|127.0.0.1');
+        RateLimiter::clear($throttleKey);
+
+        User::factory()->create([
+            'email' => $email,
+            'password' => Hash::make('correct-password'),
+        ]);
+
+        for ($i = 0; $i < 4; $i++) {
+            $this->post(route('login'), [
+                'email' => $email,
+                'password' => 'wrong-password',
+            ])->assertSessionHasErrors('email');
+        }
+
+        $this->post(route('login'), [
+            'email' => $email,
+            'password' => 'correct-password',
+        ])->assertRedirect(route('catalog.index'));
+
+        $this->post(route('logout'))->assertRedirect(route('login'));
+
+        $afterReset = $this->post(route('login'), [
+            'email' => $email,
+            'password' => 'wrong-password',
+        ]);
+
+        $afterReset->assertSessionHasErrors('email');
+        $errorMessage = session('errors')->getBag('default')->first('email');
+        $this->assertSame(__('auth.failed'), $errorMessage);
+    }
+
+    /**
+     * Test login page omits empty aria-describedby attributes and renders password toggle.
+     */
+    public function test_login_page_omits_empty_aria_describedby_and_renders_password_toggle(): void
+    {
+        $initial = $this->get(route('login'));
+
+        $initial->assertOk();
+        $initial->assertDontSee('aria-describedby=""', false);
+        $initial->assertSee('id="toggle-password"', false);
+        $initial->assertSee('aria-controls="password"', false);
+        $initial->assertSee('Tampilkan kata sandi');
+
+        $failed = $this->followingRedirects()->from(route('login'))->post(route('login'), [
+            'email' => '',
+            'password' => '',
+        ]);
+
+        $failed->assertOk();
+        $failed->assertSee('aria-describedby="email-error"', false);
+        $failed->assertSee('aria-describedby="password-error"', false);
+    }
 }

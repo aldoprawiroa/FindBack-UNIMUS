@@ -73,7 +73,7 @@
                             autocomplete="email"
                             aria-required="true"
                             aria-invalid="{{ $errors->has('email') ? 'true' : 'false' }}"
-                            aria-describedby="{{ $errors->has('email') ? 'email-error' : '' }}"
+                            @if ($errors->has('email')) aria-describedby="email-error" @endif
                             class="block w-full rounded-lg border {{ $errors->has('email') ? 'border-red-400 focus:border-red-500 focus:ring-red-200' : 'border-slate-300 focus:border-blue-500 focus:ring-blue-200' }} px-3.5 py-2.5 text-sm text-slate-900 placeholder-slate-400 shadow-sm focus:outline-none focus:ring-3 transition duration-150"
                             placeholder="nama@unimus.ac.id"
                         >
@@ -99,10 +99,20 @@
                             autocomplete="current-password"
                             aria-required="true"
                             aria-invalid="{{ $errors->has('password') ? 'true' : 'false' }}"
-                            aria-describedby="{{ $errors->has('password') ? 'password-error' : '' }}"
-                            class="block w-full rounded-lg border {{ $errors->has('password') ? 'border-red-400 focus:border-red-500 focus:ring-red-200' : 'border-slate-300 focus:border-blue-500 focus:ring-blue-200' }} px-3.5 py-2.5 text-sm text-slate-900 placeholder-slate-400 shadow-sm focus:outline-none focus:ring-3 transition duration-150"
+                            @if ($errors->has('password')) aria-describedby="password-error" @endif
+                            class="block w-full rounded-lg border {{ $errors->has('password') ? 'border-red-400 focus:border-red-500 focus:ring-red-200' : 'border-slate-300 focus:border-blue-500 focus:ring-blue-200' }} pl-3.5 pr-24 py-2.5 text-sm text-slate-900 placeholder-slate-400 shadow-sm focus:outline-none focus:ring-3 transition duration-150"
                             placeholder="••••••••"
                         >
+                        <button
+                            type="button"
+                            id="toggle-password"
+                            aria-controls="password"
+                            aria-pressed="false"
+                            aria-label="Tampilkan kata sandi"
+                            class="absolute inset-y-0 right-0 px-3 text-xs font-medium text-slate-600 hover:text-slate-900 focus:outline-none focus:text-blue-600 cursor-pointer"
+                        >
+                            Tampilkan
+                        </button>
                     </div>
                     @error('password')
                         <p id="password-error" class="mt-1.5 text-xs text-red-600" role="alert">
@@ -142,5 +152,27 @@
             &copy; {{ date('Y') }} FindBack UNIMUS. Modul Fondasi & Autentikasi.
         </p>
     </div>
+
+    <script>
+        (function () {
+            const toggleButton = document.getElementById('toggle-password');
+            const passwordInput = document.getElementById('password');
+
+            if (!toggleButton || !passwordInput) {
+                return;
+            }
+
+            toggleButton.addEventListener('click', function () {
+                const isHidden = passwordInput.type === 'password';
+                passwordInput.type = isHidden ? 'text' : 'password';
+                toggleButton.textContent = isHidden ? 'Sembunyikan' : 'Tampilkan';
+                toggleButton.setAttribute('aria-pressed', isHidden ? 'true' : 'false');
+                toggleButton.setAttribute(
+                    'aria-label',
+                    isHidden ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'
+                );
+            });
+        })();
+    </script>
 </body>
 </html>
