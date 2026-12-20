@@ -47,14 +47,14 @@ class UserFactory extends Factory
     public function admin(): static
     {
         return $this->state(fn () => [
-            'role' => 'admin',
+            'role' => User::ROLE_ADMIN,
         ]);
     }
 
     public function security(?SecurityPost $securityPost = null): static
     {
         return $this->state(fn () => [
-            'role' => 'security',
+            'role' => User::ROLE_SECURITY,
             'security_post_id' => $securityPost?->id,
         ]);
     }
@@ -62,14 +62,14 @@ class UserFactory extends Factory
     public function mahasiswa(): static
     {
         return $this->state(fn () => [
-            'role' => 'mahasiswa',
+            'role' => User::ROLE_MAHASISWA,
         ]);
     }
 
     public function dosen(): static
     {
         return $this->state(fn () => [
-            'role' => 'dosen',
+            'role' => User::ROLE_DOSEN,
         ]);
     }
 }
