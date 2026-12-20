@@ -10,6 +10,10 @@ use RuntimeException;
 
 class DemoUserSeeder extends Seeder
 {
+    public const MIN_PASSWORD_LENGTH = 8;
+
+    public const DEMO_SECURITY_POST_NAME = 'Pos Gerbang Utama';
+
     public function run(): void
     {
         if (! app()->environment(['local', 'testing'])) {
@@ -22,12 +26,12 @@ class DemoUserSeeder extends Seeder
             throw new RuntimeException('Set DEMO_USER_PASSWORD before seeding demo accounts.');
         }
 
-        if (Str::length($password) < 8) {
+        if (Str::length($password) < self::MIN_PASSWORD_LENGTH) {
             throw new RuntimeException('DEMO_USER_PASSWORD must be at least 8 characters.');
         }
 
         $demoPost = SecurityPost::firstOrCreate(
-            ['name' => 'Pos Gerbang Utama'],
+            ['name' => self::DEMO_SECURITY_POST_NAME],
             ['is_active' => true]
         );
 
