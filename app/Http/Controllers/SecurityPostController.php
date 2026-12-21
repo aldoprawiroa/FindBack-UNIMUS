@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\SecurityPost;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class SecurityPostController extends Controller
@@ -15,5 +17,30 @@ class SecurityPostController extends Controller
             ->get();
 
         return view('admin.posts.index', compact('posts'));
+    }
+
+    public function create(): View
+    {
+        return view('admin.posts.create');
+    }
+
+    public function store(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:100'],
+        ], [
+            'name.required' => 'Nama pos wajib diisi.',
+            'name.string' => 'Nama pos harus berupa teks.',
+            'name.max' => 'Nama pos maksimal 100 karakter.',
+        ]);
+
+        SecurityPost::create([
+            'name' => $validated['name'],
+            'is_active' => true,
+        ]);
+
+        return redirect()
+            ->route('admin.posts.index')
+            ->with('success', 'Pos keamanan berhasil ditambahkan.');
     }
 }

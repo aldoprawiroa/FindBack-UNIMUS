@@ -85,5 +85,11 @@ Route::middleware('auth')->group(function () {
 
         Route::get('/admin/posts', [SecurityPostController::class, 'index'])
             ->name('admin.posts.index');
+
+        Route::get('/admin/posts/create', [SecurityPostController::class, 'create'])
+            ->name('admin.posts.create');
+
+        Route::post('/admin/posts', [SecurityPostController::class, 'store'])
+            ->name('admin.posts.store');
     });
 });
