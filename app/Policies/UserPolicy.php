@@ -14,7 +14,7 @@ class UserPolicy
 
     public function view(User $authenticatedUser, User $targetUser): bool
     {
-        return $authenticatedUser->isAdmin() || $authenticatedUser->id === $targetUser->id;
+        return $authenticatedUser->isAdmin() || $authenticatedUser->is($targetUser);
     }
 
     public function assignSecurityPost(User $authenticatedUser, User $targetUser, ?SecurityPost $securityPost = null): bool
@@ -23,7 +23,7 @@ class UserPolicy
             return false;
         }
 
-        if (! $targetUser->canManageReturns()) {
+        if (! $targetUser->isStaff()) {
             return false;
         }
 

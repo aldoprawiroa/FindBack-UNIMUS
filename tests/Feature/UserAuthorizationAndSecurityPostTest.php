@@ -166,11 +166,23 @@ class UserAuthorizationAndSecurityPostTest extends TestCase
         $middleware->handle($request, fn () => response('OK'), '   ');
     }
 
+    public function test_ensure_role_middleware_rejects_unauthenticated_request(): void
+    {
+        $this->expectException(HttpException::class);
+        $this->expectExceptionMessage('Anda tidak memiliki akses.');
+
+        $middleware = new EnsureRole();
+        $request = Request::create('/test');
+        $request->setUserResolver(fn () => null);
+
+        $middleware->handle($request, fn () => response('OK'), User::ROLE_ADMIN);
+    }
+
     public function test_found_item_policy_authorization(): void
     {
         $policy = new FoundItemPolicy();
-        $admin = User::factory()->create(['role' => 'admin']);
-        $mahasiswa = User::factory()->create(['role' => 'mahasiswa']);
+        $admin = User::factory()->admin()->create();
+        $mahasiswa = User::factory()->mahasiswa()->create();
 
         $item = new FoundItem();
 
@@ -184,9 +196,10 @@ class UserAuthorizationAndSecurityPostTest extends TestCase
     public function test_return_record_policy_authorization(): void
     {
         $policy = new ReturnRecordPolicy();
-        $admin = User::factory()->create(['role' => 'admin']);
-        $security = User::factory()->create(['role' => 'security']);
-        $mahasiswa = User::factory()->create(['role' => 'mahasiswa']);
+        $admin = User::factory()->admin()->create();
+        $security = User::factory()->security()->create();
+        $otherSecurity = User::factory()->security()->create();
+        $mahasiswa = User::factory()->mahasiswa()->create();
 
         $this->assertTrue($policy->viewAny($admin));
         $this->assertTrue($policy->viewAny($security));
@@ -195,6 +208,14 @@ class UserAuthorizationAndSecurityPostTest extends TestCase
         $this->assertTrue($policy->create($admin));
         $this->assertTrue($policy->create($security));
         $this->assertFalse($policy->create($mahasiswa));
+
+        $ownRecord = new ReturnRecord(['processed_by' => $security->id]);
+        $otherRecord = new ReturnRecord(['processed_by' => $otherSecurity->id]);
+
+        $this->assertTrue($policy->view($admin, $otherRecord));
+        $this->assertTrue($policy->view($security, $ownRecord));
+        $this->assertFalse($policy->view($security, $otherRecord));
+        $this->assertFalse($policy->view($mahasiswa, $ownRecord));
     }
 }
 
