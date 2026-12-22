@@ -91,5 +91,13 @@ Route::middleware('auth')->group(function () {
 
         Route::post('/admin/posts', [SecurityPostController::class, 'store'])
             ->name('admin.posts.store');
+
+        Route::get('/admin/posts/{securityPost}/edit', [SecurityPostController::class, 'edit'])
+            ->whereNumber('securityPost')
+            ->name('admin.posts.edit');
+
+        Route::put('/admin/posts/{securityPost}', [SecurityPostController::class, 'update'])
+            ->whereNumber('securityPost')
+            ->name('admin.posts.update');
     });
 });
