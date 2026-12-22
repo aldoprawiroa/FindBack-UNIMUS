@@ -33,6 +33,7 @@
                     <th>Status</th>
                     <th>Petugas Ditugaskan</th>
                     <th>Riwayat Pengembalian</th>
+                    <th>Aksi</th>
                 </tr>
             </thead>
 
@@ -44,6 +45,11 @@
                         <td>{{ $post->is_active ? 'Aktif' : 'Nonaktif' }}</td>
                         <td>{{ $post->assigned_users_count }}</td>
                         <td>{{ $post->return_records_count }}</td>
+                        <td>
+                            <a href="{{ route('admin.posts.edit', $post) }}">
+                                Edit
+                            </a>
+                        </td>
                     </tr>
                 @endforeach
             </tbody>
