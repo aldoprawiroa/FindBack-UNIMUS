@@ -27,6 +27,8 @@ class User extends Authenticatable
 
     public const ROLE_DOSEN = 'dosen';
 
+    public const ROLE_USER = 'user';
+
     /** @var list<string> */
     public const ROLES = [
         self::ROLE_ADMIN,
@@ -86,6 +88,18 @@ class User extends Authenticatable
     public function hasRole(string ...$roles): bool
     {
         return in_array($this->role, $roles, true);
+    }
+
+    public function roleLabel(): string
+    {
+        return match ($this->role) {
+            self::ROLE_ADMIN => 'Admin',
+            self::ROLE_SECURITY => 'Security',
+            self::ROLE_MAHASISWA => 'Mahasiswa',
+            self::ROLE_DOSEN => 'Dosen',
+            self::ROLE_USER, null, '' => 'Pengguna',
+            default => ucfirst($this->role),
+        };
     }
 
     /**
