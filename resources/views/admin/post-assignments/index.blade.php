@@ -150,7 +150,7 @@
                     <tr>
                         <td>{{ $staff->name }}@if ($staff->is(auth()->user())) (Anda)@endif</td>
                         <td>{{ $staff->email }}</td>
-                        <td>{{ ucfirst($staff->role) }}</td>
+                        <td>{{ $staff->roleLabel() }}</td>
                         <td>
                             @if ($staff->hasActiveSecurityPost())
                                 @if (($selectedPostId ?? null) === $staff->securityPost->id)

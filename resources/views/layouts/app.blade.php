@@ -45,7 +45,7 @@
         @endif
 
         <span>{{ auth()->user()->name }}</span>
-        <span>({{ ucfirst(auth()->user()->role ?? 'mahasiswa') }})</span>
+        <span>({{ auth()->user()->roleLabel() }})</span>
         @if (auth()->user()->securityPost)
             <span class="user-security-post">[{{ auth()->user()->securityPost->name }}@if (! auth()->user()->hasActiveSecurityPost()) (Nonaktif)@endif]</span>
         @endif

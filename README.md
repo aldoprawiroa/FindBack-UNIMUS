@@ -32,6 +32,16 @@ php artisan db:seed --class="Database\Seeders\DemoUserSeeder"
 
 The default `php artisan db:seed` command does not create demo accounts. Akun demo yang dibuat: `mahasiswa@unimus.ac.id`, `dosen@unimus.ac.id`, `admin@unimus.ac.id`, dan `security@unimus.ac.id` (satpam, otomatis ditugaskan ke Pos Gerbang Utama). Re-running the demo seeder will not replace passwords for accounts that already exist. Do not commit real passwords.
 
+## Autentikasi, Otorisasi, dan Penugasan Pos
+
+- **Login & Throttling (`AuthController`)**: Maksimal 5 percobaan gagal per menit (`MAX_LOGIN_ATTEMPTS`, `LOCKOUT_DECAY_SECONDS`), normalisasi huruf kecil/spasi email sebelum autentikasi dan rate limiting, regenerasi sesi saat login, serta pesan status saat logout.
+- **Role & Policy**: Konstanta peran tersedia pada model `User` (`admin`, `security`, `mahasiswa`, `dosen`, default `user`). Akses route dilindungi middleware `auth` dan `role` (`EnsureRole`), serta policy `FoundItemPolicy`, `ReturnRecordPolicy`, dan `UserPolicy`.
+- **Penugasan Pos Admin**: Route `GET /admin/post-assignments` dan `PATCH /admin/post-assignments/{user}` (khusus `admin`) mendukung filter peran, status penugasan, pos aktif, pencarian nama/email, pengurutan, paginasi, tombol cepat lepas pos, dan pelestarian filter saat redirect.
+- **Pengujian terkait**:
+  ```bash
+  php artisan test --filter="AuthTest|DemoUserSeederTest|UserAuthorizationAndSecurityPostTest|UserPolicyAndAssignmentTest|AdminPostAssignmentTest"
+  ```
+
 
 ## 3. Struktur Data Barang Temuan
 

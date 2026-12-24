@@ -217,5 +217,30 @@ class UserAuthorizationAndSecurityPostTest extends TestCase
         $this->assertFalse($policy->view($security, $otherRecord));
         $this->assertFalse($policy->view($mahasiswa, $ownRecord));
     }
+
+    public function test_user_role_label_formats_known_and_default_roles_and_renders_in_navbar(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $security = User::factory()->security()->create();
+        $mahasiswa = User::factory()->mahasiswa()->create();
+        $dosen = User::factory()->dosen()->create();
+        $defaultUser = User::factory()->create(['role' => User::ROLE_USER]);
+
+        $this->assertSame('Admin', $admin->roleLabel());
+        $this->assertSame('Security', $security->roleLabel());
+        $this->assertSame('Mahasiswa', $mahasiswa->roleLabel());
+        $this->assertSame('Dosen', $dosen->roleLabel());
+        $this->assertSame('Pengguna', $defaultUser->roleLabel());
+
+        $this->actingAs($defaultUser)
+            ->get(route('catalog.index'))
+            ->assertOk()
+            ->assertSee('(Pengguna)');
+
+        $this->actingAs($admin)
+            ->get(route('catalog.index'))
+            ->assertOk()
+            ->assertSee('(Admin)');
+    }
 }
 
