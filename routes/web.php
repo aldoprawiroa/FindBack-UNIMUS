@@ -99,5 +99,9 @@ Route::middleware('auth')->group(function () {
         Route::put('/admin/posts/{securityPost}', [SecurityPostController::class, 'update'])
             ->whereNumber('securityPost')
             ->name('admin.posts.update');
+
+        Route::delete('/admin/posts/{securityPost}', [SecurityPostController::class, 'destroy'])
+            ->whereNumber('securityPost')
+            ->name('admin.posts.destroy');
     });
 });

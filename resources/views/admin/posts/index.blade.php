@@ -49,6 +49,17 @@
                             <a href="{{ route('admin.posts.edit', $post) }}">
                                 Edit
                             </a>
+
+                            @if ((int) $post->assigned_users_count === 0 && (int) $post->return_records_count === 0)
+                                <form method="POST" action="{{ route('admin.posts.destroy', $post) }}"
+                                    onsubmit="return confirm('Hapus pos keamanan ini?');">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button type="submit" aria-label="Hapus {{ $post->name }}">Hapus</button>
+                                </form>
+                            @else
+                                <span>Pos masih digunakan; tidak dapat dihapus.</span>
+                            @endif
                         </td>
                     </tr>
                 @endforeach
