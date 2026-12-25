@@ -42,6 +42,12 @@
             <a href="{{ route('admin.post-assignments.index') }}">
                 Penugasan Pos
             </a>
+            <a href="{{ route('admin.categories.index') }}">
+                Kelola Kategori
+            </a>
+            <a href="{{ route('admin.posts.index') }}">
+                Kelola Pos Keamanan
+            </a>
         @endif
 
         <span>{{ auth()->user()->name }}</span>
