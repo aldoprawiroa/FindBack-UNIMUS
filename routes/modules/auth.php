@@ -1,0 +1,32 @@
+<?php
+
+use App\Http\Controllers\AdminPostAssignmentController;
+use App\Http\Controllers\AuthController;
+use Illuminate\Support\Facades\Route;
+
+/*
+|--------------------------------------------------------------------------
+| Modul Autentikasi, Identitas Civitas, & Penugasan Pos (ALDO)
+|--------------------------------------------------------------------------
+*/
+
+Route::middleware('guest')->group(function () {
+    Route::get('/login', [AuthController::class, 'create'])
+        ->name('login');
+
+    Route::post('/login', [AuthController::class, 'store']);
+});
+
+Route::middleware('auth')->group(function () {
+    Route::post('/logout', [AuthController::class, 'destroy'])
+        ->name('logout');
+
+    Route::middleware('role:admin')->group(function () {
+        Route::get('/admin/post-assignments', [AdminPostAssignmentController::class, 'index'])
+            ->name('admin.post-assignments.index');
+
+        Route::patch('/admin/post-assignments/{user}', [AdminPostAssignmentController::class, 'update'])
+            ->whereNumber('user')
+            ->name('admin.post-assignments.update');
+    });
+});
