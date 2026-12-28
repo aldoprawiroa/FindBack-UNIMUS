@@ -30,14 +30,20 @@ class SecurityPostController extends Controller
     {
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:100'],
+            'location' => ['nullable', 'string', 'max:255'],
+            'operating_hours' => ['nullable', 'string', 'max:100'],
         ], [
             'name.required' => 'Nama pos wajib diisi.',
             'name.string' => 'Nama pos harus berupa teks.',
             'name.max' => 'Nama pos maksimal 100 karakter.',
+            'location.string' => 'Lokasi pos harus berupa teks.',
+            'location.max' => 'Lokasi pos maksimal 255 karakter.',
+            'operating_hours.string' => 'Jam operasional harus berupa teks.',
+            'operating_hours.max' => 'Jam operasional maksimal 100 karakter.',
         ]);
 
         SecurityPost::create([
-            'name' => $validated['name'],
+            ...$validated,
             'is_active' => true,
         ]);
 
@@ -55,17 +61,23 @@ class SecurityPostController extends Controller
     {
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:100'],
+            'location' => ['nullable', 'string', 'max:255'],
+            'operating_hours' => ['nullable', 'string', 'max:100'],
             'is_active' => ['required', 'boolean'],
         ], [
             'name.required' => 'Nama pos wajib diisi.',
             'name.string' => 'Nama pos harus berupa teks.',
             'name.max' => 'Nama pos maksimal 100 karakter.',
+            'location.string' => 'Lokasi pos harus berupa teks.',
+            'location.max' => 'Lokasi pos maksimal 255 karakter.',
+            'operating_hours.string' => 'Jam operasional harus berupa teks.',
+            'operating_hours.max' => 'Jam operasional maksimal 100 karakter.',
             'is_active.required' => 'Status pos wajib dipilih.',
             'is_active.boolean' => 'Status pos tidak valid.',
         ]);
 
         $securityPost->update([
-            'name' => $validated['name'],
+            ...$validated,
             'is_active' => (bool) $validated['is_active'],
         ]);
 
