@@ -168,3 +168,123 @@ Hasil pengujian terakhir yang telah dijalankan:
 Proyek FindBack dikembangkan oleh Kelompok 5 Universitas Muhammadiyah Semarang (UNIMUS).
 
 Setiap anggota bertanggung jawab atas modul, backend, halaman, pengujian, dokumentasi, Pull Request, dan demonstrasi sesuai pembagian tugas kelompok.
+
+## 10. Katalog Barang Temuan
+
+Katalog barang temuan dapat diakses oleh pengguna yang sudah login.
+
+Fitur katalog meliputi:
+
+- Menampilkan barang dengan status `Published` atau `Returned`.
+- Hanya menampilkan barang yang waktu publikasinya sudah tercapai (`published_at` tidak kosong dan tidak lebih dari waktu saat ini).
+- Pencarian berdasarkan judul atau deskripsi barang.
+- Filter berdasarkan kategori.
+- Pagination dengan 9 barang pada setiap halaman.
+- Mempertahankan parameter pencarian dan filter ketika berpindah halaman.
+
+Barang dengan status `Draft` atau `Archived` tidak ditampilkan pada katalog.
+
+## 11. Halaman Detail Barang
+
+Setiap barang pada katalog memiliki tautan menuju halaman detail.
+
+Informasi yang ditampilkan pada halaman detail meliputi:
+
+- Nama barang.
+- Kategori.
+- Deskripsi.
+- Waktu barang ditemukan.
+- Status barang.
+
+Waktu barang ditampilkan menggunakan zona waktu `Asia/Jakarta`.
+
+Halaman detail hanya dapat diakses oleh pengguna yang sudah login. Barang yang berstatus `Draft`, `Archived`, belum memiliki waktu publikasi, atau memiliki waktu publikasi di masa mendatang akan menghasilkan respons HTTP 404.
+
+Informasi privat seperti data penerima dan catatan verifikasi tidak ditampilkan pada halaman detail.
+
+## 12. Pengujian Katalog dan Detail Barang
+
+Pengujian katalog dan halaman detail berada pada:
+
+- `tests/Feature/CatalogCategoryFilterTest.php`
+- `tests/Feature/FoundItemDetailTest.php`
+
+Jalankan pengujian detail barang dengan:
+
+```bash
+php artisan test --filter=FoundItemDetailTest
+```
+
+Jalankan seluruh pengujian aplikasi dengan:
+
+```bash
+php artisan test
+```
+
+Pengujian halaman detail mencakup:
+
+- Pengguna yang sudah login dapat melihat detail barang yang dipublikasikan.
+- Pengguna yang belum login diarahkan ke halaman login.
+- Barang berstatus Draft menghasilkan respons 404.
+- Barang berstatus Archived menghasilkan respons 404.
+- Barang dengan waktu publikasi di masa mendatang menghasilkan respons 404.
+- Barang berstatus Returned dapat dilihat jika sudah dipublikasikan.
+- Barang tanpa waktu publikasi menghasilkan respons 404.
+
+Hasil pengujian yang tercatat saat dokumentasi katalog dibuat: **85 tests passed, 282 assertions**.
+
+## 13. Pengelolaan Kategori dan Pos Keamanan
+
+Pengelolaan data referensi hanya dapat diakses oleh Admin melalui navigasi
+**Kelola Kategori** (`/admin/categories`) dan **Kelola Pos Keamanan** (`/admin/posts`).
+
+| Entitas | Data utama | Aturan pengelolaan |
+|---|---|---|
+| Kategori | Nama (maks. 100 karakter) dan slug unik | Admin dapat menambah, mengedit, dan menghapus kategori yang tidak digunakan barang temuan. Slug dibuat otomatis. |
+| Pos keamanan | Nama (maks. 100 karakter) dan status aktif/nonaktif | Admin dapat menambah, mengedit, mengaktifkan, menonaktifkan, dan menghapus pos yang tidak memiliki penugasan pengguna atau riwayat pengembalian. |
+
+Pos baru selalu berstatus aktif. Menonaktifkan pos tidak menghapus penugasan
+pengguna atau riwayat pengembalian. Hanya pos aktif yang tersedia untuk
+penugasan baru dan pengembalian. Pos dengan pengguna yang masih ditugaskan
+atau riwayat pengembalian tidak dapat dihapus melalui halaman admin,
+meskipun sudah nonaktif.
+
+### Data referensi awal
+
+`DatabaseSeeder` menjalankan `ReferenceDataSeeder`, yang menyediakan lima
+kategori awal (Elektronik, Dokumen, Kunci, Aksesori, Lainnya) dan dua pos
+awal (Pos Gerbang Utama, Pos Gedung A). Seeder ini tidak membuat akun
+pengguna dan mempertahankan status pos yang sudah ada. Seeder mencari
+kategori berdasarkan slug dan pos berdasarkan nama; menjalankan ulang
+seeder dapat membuat kembali data awal yang sudah dihapus atau diubah
+kunci pencariannya.
+
+### Pengujian modul
+
+Jalankan pengujian schema, seeder, relasi, pengelolaan data, dan navigasi:
+
+```bash
+php artisan test --filter="CategorySchemaTest|CategoryAdminIndexTest|CategoryAdminCreateTest|CategoryAdminManageTest|SecurityPostSchemaTest|SecurityPostAdminIndexTest|SecurityPostAdminCreateTest|SecurityPostAdminEditTest|SecurityPostAdminDeleteTest|ReferenceDataSeederTest|AdminReferenceNavigationTest"
+```
+
+Jalankan seluruh pengujian regresi:
+
+```bash
+php artisan test
+```
+
+Pengujian database default menggunakan SQLite in-memory. Untuk pengujian
+MySQL, gunakan database terpisah khusus pengujian, bukan database aplikasi
+atau produksi. Feature test menggunakan `RefreshDatabase`.
+
+Checklist pengujian manual melalui browser pada lingkungan lokal khusus demo:
+
+- Login sebagai admin dan buka kedua menu pengelolaan data.
+- Tambah, edit, dan hapus kategori yang tidak digunakan; pastikan kategori
+  yang digunakan oleh barang temuan tidak dapat dihapus.
+- Tambah pos, perbarui nama, nonaktifkan, lalu aktifkan kembali.
+- Pastikan penugasan pengguna dan riwayat pengembalian tetap tersimpan.
+- Hapus pos yang bebas dari relasi; pastikan konfirmasi dan pesan berhasil tampil.
+- Pastikan pos yang masih memiliki relasi tidak dapat dihapus.
+- Login sebagai mahasiswa, dosen, atau security; pastikan kedua menu admin
+  tidak terlihat dan URL pengelolaan tidak dapat diakses.
