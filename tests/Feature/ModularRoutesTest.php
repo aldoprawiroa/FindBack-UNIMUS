@@ -1,0 +1,61 @@
+<?php
+
+namespace Tests\Feature;
+
+use Illuminate\Support\Facades\Route;
+use Tests\TestCase;
+
+class ModularRoutesTest extends TestCase
+{
+    public function test_all_core_modular_routes_are_registered_with_expected_middleware(): void
+    {
+        $expectedRoutes = [
+            'login' => ['GET', 'login', ['guest']],
+            'logout' => ['POST', 'logout', ['auth']],
+            'admin.post-assignments.index' => ['GET', 'admin/post-assignments', ['auth', 'role:admin']],
+            'admin.post-assignments.update' => ['PATCH', 'admin/post-assignments/{user}', ['auth', 'role:admin']],
+            'found-items.create' => ['GET', 'found-items/create', ['auth']],
+            'found-items.store' => ['POST', 'found-items', ['auth']],
+            'found-items.publish' => ['POST', 'found-items/{foundItem}/publish', ['auth', 'role:admin']],
+            'found-items.archive' => ['POST', 'found-items/{foundItem}/archive', ['auth', 'role:admin']],
+            'catalog.index' => ['GET', 'catalog', ['auth']],
+            'found-items.show' => ['GET', 'found-items/{foundItem}', ['auth']],
+            'returns.create' => ['GET', 'returns/create', ['auth', 'role:admin,security']],
+            'returns.store' => ['POST', 'returns', ['auth', 'role:admin,security']],
+            'returns.index' => ['GET', 'returns', ['auth', 'role:admin,security']],
+        ];
+
+        foreach ($expectedRoutes as $name => [$method, $uri, $requiredMiddleware]) {
+            $route = Route::getRoutes()->getByName($name);
+
+            $this->assertNotNull($route, "Route [{$name}] tidak terdaftar.");
+            $this->assertContains($method, $route->methods(), "Method route [{$name}] tidak sesuai.");
+            $this->assertSame($uri, $route->uri(), "URI route [{$name}] tidak sesuai.");
+
+            $middleware = $route->gatherMiddleware();
+
+            foreach ($requiredMiddleware as $expectedMiddleware) {
+                $this->assertContains(
+                    $expectedMiddleware,
+                    $middleware,
+                    "Middleware [{$expectedMiddleware}] hilang pada route [{$name}]."
+                );
+            }
+        }
+    }
+
+    public function test_route_module_files_exist(): void
+    {
+        $moduleFiles = [
+            'routes/modules/auth.php',
+            'routes/modules/inventory.php',
+            'routes/modules/master_dashboard.php',
+            'routes/modules/catalog.php',
+            'routes/modules/returns.php',
+        ];
+
+        foreach ($moduleFiles as $path) {
+            $this->assertFileExists(base_path($path));
+        }
+    }
+}
