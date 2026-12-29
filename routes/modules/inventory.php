@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\FoundItemController;
+use App\Http\Controllers\FoundItemPhotoController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -13,6 +14,11 @@ Route::middleware('auth')->group(function () {
     // Form input barang temuan
     Route::get('/found-items/create', [FoundItemController::class, 'create'])
         ->name('found-items.create');
+
+    // Foto privat terproteksi untuk barang temuan
+    Route::get('/found-items/{foundItem}/photo', FoundItemPhotoController::class)
+        ->whereNumber('foundItem')
+        ->name('found-items.photo');
 
     // Simpan barang temuan sebagai Draft
     Route::post('/found-items', [FoundItemController::class, 'store'])

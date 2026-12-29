@@ -81,6 +81,7 @@ class FoundItemController extends Controller
 
             FoundItem::create([
                 ...$validated,
+                'item_code' => FoundItem::generateItemCode(),
                 'photo_path' => $photoPath,
                 'status' => 'Draft',
             ]);

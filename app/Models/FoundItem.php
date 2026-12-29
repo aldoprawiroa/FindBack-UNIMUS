@@ -68,4 +68,45 @@ class FoundItem extends Model
             && $this->published_at !== null
             && $this->published_at->lte(now());
     }
+
+    public function canViewPhoto(?User $user): bool
+    {
+        if ($user === null) {
+            return false;
+        }
+
+        if ($user->isAdmin() || $this->isPubliclyVisible()) {
+            return true;
+        }
+
+        return $this->reported_by !== null && $this->reported_by === $user->id;
+    }
+
+    public static function generateItemCode(?int $year = null): string
+    {
+        $targetYear = $year ?? now()->year;
+        $prefix = "FB-{$targetYear}-";
+
+        $latestCode = self::query()
+            ->where('item_code', 'like', "{$prefix}%")
+            ->orderByDesc('item_code')
+            ->value('item_code');
+
+        $nextNumber = 1;
+
+        if (is_string($latestCode) && str_starts_with($latestCode, $prefix)) {
+            $suffix = substr($latestCode, strlen($prefix));
+
+            if (ctype_digit($suffix)) {
+                $nextNumber = ((int) $suffix) + 1;
+            }
+        }
+
+        do {
+            $candidate = sprintf('%s%04d', $prefix, $nextNumber);
+            $nextNumber++;
+        } while (self::query()->where('item_code', $candidate)->exists());
+
+        return $candidate;
+    }
 }
