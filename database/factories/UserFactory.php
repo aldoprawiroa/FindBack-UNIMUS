@@ -72,4 +72,16 @@ class UserFactory extends Factory
             'role' => User::ROLE_DOSEN,
         ]);
     }
+
+    public function withCampusProfile(
+        ?string $identityNumber = null,
+        ?string $studyProgram = 'S1 Informatika',
+        ?string $phone = '081234567890'
+    ): static {
+        return $this->state(fn () => [
+            'identity_number' => $identityNumber ?? 'C2C'.fake()->unique()->numerify('######'),
+            'study_program' => $studyProgram,
+            'phone' => $phone,
+        ]);
+    }
 }
