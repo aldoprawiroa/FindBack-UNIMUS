@@ -12,7 +12,16 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
-#[Fillable(['name', 'email', 'password', 'role', 'security_post_id'])]
+#[Fillable([
+    'name',
+    'email',
+    'identity_number',
+    'study_program',
+    'phone',
+    'password',
+    'role',
+    'security_post_id',
+])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
@@ -63,6 +72,21 @@ class User extends Authenticatable
     public function securityPost(): BelongsTo
     {
         return $this->belongsTo(SecurityPost::class);
+    }
+
+    /**
+     * Data civitas pada direktori kampus lokal yang cocok dengan nomor identitas pengguna.
+     */
+    public function campusMember(): BelongsTo
+    {
+        return $this->belongsTo(CampusMember::class, 'identity_number', 'identity_number');
+    }
+
+    public function hasCampusProfile(): bool
+    {
+        return filled($this->identity_number)
+            || filled($this->study_program)
+            || filled($this->phone);
     }
 
     public function isAdmin(): bool
