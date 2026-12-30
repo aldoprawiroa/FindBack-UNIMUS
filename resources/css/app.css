@@ -4,6 +4,145 @@
 @source '../../storage/framework/views/*.php';
 
 @theme {
-    --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
-        'Segoe UI Symbol', 'Noto Color Emoji';
+    /* Typography */
+    --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif,
+        'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol',
+        'Noto Color Emoji';
+
+    /* FindBack UNIMUS Color System */
+    --color-primary: #2563eb;
+    --color-primary-dark: #1d4ed8;
+    --color-secondary: #0f172a;
+    --color-accent: #38bdf8;
+    --color-background: #f8fafc;
+    --color-success: #16a34a;
+    --color-warning: #f59e0b;
+    --color-danger: #dc2626;
+}
+
+/* =========================================
+   BASE STYLE
+========================================= */
+
+@layer base {
+    body {
+        @apply bg-background font-sans text-slate-800 antialiased;
+    }
+
+    button:not(:disabled) {
+        @apply cursor-pointer;
+    }
+
+    :focus-visible {
+        @apply outline-2 outline-offset-2 outline-blue-600;
+    }
+}
+
+/* =========================================
+   FINDBACK SHARED COMPONENTS
+========================================= */
+
+@layer components {
+
+    /* Container */
+    .fb-container {
+        @apply mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8;
+    }
+
+    /* Primary Button */
+    .fb-btn-primary {
+        @apply inline-flex items-center justify-center gap-2
+        rounded-xl bg-primary px-5 py-3
+        text-sm font-semibold text-white
+        shadow-sm transition-colors duration-200
+        hover:bg-primary-dark
+        disabled:cursor-not-allowed disabled:opacity-50;
+    }
+
+    /* Secondary Button */
+    .fb-btn-secondary {
+        @apply inline-flex items-center justify-center gap-2
+        rounded-xl border border-slate-300
+        bg-white px-5 py-3
+        text-sm font-semibold text-slate-700
+        transition-colors duration-200
+        hover:bg-slate-100;
+    }
+
+    /* Danger Button */
+    .fb-btn-danger {
+        @apply inline-flex items-center justify-center gap-2
+        rounded-xl bg-danger px-5 py-3
+        text-sm font-semibold text-white
+        transition-colors duration-200
+        hover:bg-red-700;
+    }
+
+    /* Card */
+    .fb-card {
+        @apply rounded-2xl border border-slate-200
+        bg-white p-6 shadow-sm;
+    }
+
+    /* Form Label */
+    .fb-label {
+        @apply mb-2 block text-sm font-medium text-slate-700;
+    }
+
+    /* Form Input */
+    .fb-input {
+        @apply w-full rounded-xl border border-slate-300
+        bg-white px-4 py-3 text-sm text-slate-800
+        placeholder:text-slate-400
+        transition-colors duration-200
+        focus:border-blue-500 focus:ring-2
+        focus:ring-blue-100;
+    }
+
+    /* Status Badge */
+    .fb-badge-success {
+        @apply inline-flex items-center rounded-full
+        bg-green-100 px-3 py-1
+        text-xs font-semibold text-green-800;
+    }
+
+    .fb-badge-warning {
+        @apply inline-flex items-center rounded-full
+        bg-amber-100 px-3 py-1
+        text-xs font-semibold text-amber-800;
+    }
+
+    .fb-badge-danger {
+        @apply inline-flex items-center rounded-full
+        bg-red-100 px-3 py-1
+        text-xs font-semibold text-red-800;
+    }
+
+    .fb-badge-info {
+        @apply inline-flex items-center rounded-full
+        bg-blue-100 px-3 py-1
+        text-xs font-semibold text-blue-800;
+    }
+
+    /* Alert Notification */
+    .fb-alert-success {
+        @apply rounded-xl border border-green-200
+        bg-green-50 p-4 text-sm text-green-800;
+    }
+
+    .fb-alert-danger {
+        @apply rounded-xl border border-red-200
+        bg-red-50 p-4 text-sm text-red-800;
+    }
+
+    /* Page Title */
+    .fb-page-title {
+        @apply text-2xl font-bold tracking-tight
+        text-slate-900 sm:text-3xl;
+    }
+
+    /* Page Description */
+    .fb-page-description {
+        @apply mt-2 text-sm leading-6 text-slate-600;
+    }
 }
