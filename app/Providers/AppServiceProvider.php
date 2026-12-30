@@ -2,6 +2,8 @@
 
 namespace App\Providers;
 
+use App\Services\CampusDirectory\CampusDirectoryManager;
+use App\Services\CampusDirectory\CampusDirectoryProvider;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -11,7 +13,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->app->bind(CampusDirectoryProvider::class, function ($app): CampusDirectoryProvider {
+            return $app->make(CampusDirectoryManager::class)->resolve();
+        });
     }
 
     /**
