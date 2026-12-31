@@ -30,6 +30,8 @@
                 <tr>
                     <th>No.</th>
                     <th>Nama Pos</th>
+                    <th>Lokasi</th>
+                    <th>Jam Operasional</th>
                     <th>Status</th>
                     <th>Petugas Ditugaskan</th>
                     <th>Riwayat Pengembalian</th>
@@ -42,6 +44,8 @@
                     <tr>
                         <td>{{ $loop->iteration }}</td>
                         <td>{{ $post->name }}</td>
+                        <td>{{ $post->location ?? 'Belum diisi' }}</td>
+                        <td>{{ $post->operating_hours ?? 'Belum diisi' }}</td>
                         <td>{{ $post->is_active ? 'Aktif' : 'Nonaktif' }}</td>
                         <td>{{ $post->assigned_users_count }}</td>
                         <td>{{ $post->return_records_count }}</td>
