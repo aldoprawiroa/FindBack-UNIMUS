@@ -4,10 +4,12 @@ namespace App\Http\Controllers;
 
 use App\Models\Category;
 use App\Models\FoundItem;
+use App\Models\SecurityPost;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use RuntimeException;
 use Throwable;
@@ -35,7 +37,12 @@ class FoundItemController extends Controller
             ->orderBy('name')
             ->get();
 
-        return view('found-items.create', compact('categories'));
+        $securityPosts = SecurityPost::query()
+            ->where('is_active', true)
+            ->orderBy('name')
+            ->get();
+
+        return view('found-items.create', compact('categories', 'securityPosts'));
     }
 
     public function store(Request $request): RedirectResponse
@@ -43,11 +50,18 @@ class FoundItemController extends Controller
         $validated = $request->validate([
             'title' => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string', 'max:2000'],
+            'found_location' => ['nullable', 'string', 'max:255'],
             'category_id' => [
                 'bail',
                 'required',
                 'integer',
                 'exists:categories,id',
+            ],
+            'security_post_id' => [
+                'bail',
+                'nullable',
+                'integer',
+                Rule::exists('security_posts', 'id')->where('is_active', true),
             ],
             'found_at' => [
                 'required',
@@ -61,10 +75,17 @@ class FoundItemController extends Controller
                 'mimes:jpg,jpeg,png,webp',
                 'max:2048',
             ],
+        ], [
+            'found_location.max' => 'Lokasi ditemukan maksimal 255 karakter.',
+            'security_post_id.exists' => 'Pos penyimpanan harus berupa pos keamanan yang aktif.',
         ]);
 
         $photo = $validated['photo'] ?? null;
         unset($validated['photo']);
+
+        $foundLocation = isset($validated['found_location']) && trim($validated['found_location']) !== ''
+            ? trim($validated['found_location'])
+            : null;
 
         $photoPath = null;
 
@@ -81,9 +102,12 @@ class FoundItemController extends Controller
 
             FoundItem::create([
                 ...$validated,
+                'found_location' => $foundLocation,
+                'security_post_id' => $validated['security_post_id'] ?? null,
+                'reported_by' => $request->user()?->id,
                 'item_code' => FoundItem::generateItemCode(),
                 'photo_path' => $photoPath,
-                'status' => 'Draft',
+                'status' => FoundItem::STATUS_DRAFT,
             ]);
         } catch (Throwable $exception) {
             if ($photoPath !== null) {
