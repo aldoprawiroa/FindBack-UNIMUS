@@ -11,6 +11,9 @@ class ModularRoutesTest extends TestCase
     {
         $expectedRoutes = [
             'login' => ['GET', 'login', ['guest']],
+            'register' => ['GET', 'register', ['guest']],
+            'register.lookup' => ['GET', 'register/lookup', ['guest']],
+            'register.store' => ['POST', 'register', ['guest']],
             'logout' => ['POST', 'logout', ['auth']],
             'admin.post-assignments.index' => ['GET', 'admin/post-assignments', ['auth', 'role:admin']],
             'admin.post-assignments.update' => ['PATCH', 'admin/post-assignments/{user}', ['auth', 'role:admin']],
