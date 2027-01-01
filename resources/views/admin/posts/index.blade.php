@@ -34,6 +34,7 @@
                     <th>Jam Operasional</th>
                     <th>Status</th>
                     <th>Petugas Ditugaskan</th>
+                    <th>Barang Temuan</th>
                     <th>Riwayat Pengembalian</th>
                     <th>Aksi</th>
                 </tr>
@@ -48,13 +49,14 @@
                         <td>{{ $post->operating_hours ?? 'Belum diisi' }}</td>
                         <td>{{ $post->is_active ? 'Aktif' : 'Nonaktif' }}</td>
                         <td>{{ $post->assigned_users_count }}</td>
+                        <td>{{ $post->found_items_count }}</td>
                         <td>{{ $post->return_records_count }}</td>
                         <td>
                             <a href="{{ route('admin.posts.edit', $post) }}">
                                 Edit
                             </a>
 
-                            @if ((int) $post->assigned_users_count === 0 && (int) $post->return_records_count === 0)
+                            @if ((int) $post->assigned_users_count === 0 && (int) $post->return_records_count === 0 && (int) $post->found_items_count === 0)
                                 <form method="POST" action="{{ route('admin.posts.destroy', $post) }}"
                                     onsubmit="return confirm('Hapus pos keamanan ini?');">
                                     @csrf

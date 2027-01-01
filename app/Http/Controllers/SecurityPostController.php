@@ -14,7 +14,7 @@ class SecurityPostController extends Controller
     public function index(): View
     {
         $posts = SecurityPost::query()
-            ->withCount(['assignedUsers', 'returnRecords'])
+            ->withCount(['assignedUsers', 'returnRecords', 'foundItems'])
             ->orderBy('name')
             ->get();
 
@@ -94,7 +94,11 @@ class SecurityPostController extends Controller
                     ->lockForUpdate()
                     ->findOrFail($securityPost->getKey());
 
-                if ($post->assignedUsers()->exists() || $post->returnRecords()->exists()) {
+                if (
+                    $post->assignedUsers()->exists()
+                    || $post->returnRecords()->exists()
+                    || $post->foundItems()->exists()
+                ) {
                     return false;
                 }
 
@@ -111,7 +115,7 @@ class SecurityPostController extends Controller
         if (! $deleted) {
             return redirect()
                 ->route('admin.posts.index')
-                ->with('error', 'Pos keamanan tidak dapat dihapus karena masih digunakan oleh pengguna atau riwayat pengembalian.');
+                ->with('error', 'Pos keamanan tidak dapat dihapus karena masih digunakan oleh pengguna, barang temuan, atau riwayat pengembalian.');
         }
 
         return redirect()

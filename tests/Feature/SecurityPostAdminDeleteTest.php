@@ -62,7 +62,7 @@ class SecurityPostAdminDeleteTest extends TestCase
 
         $this->delete(route('admin.posts.destroy', $post))
             ->assertRedirect(route('admin.posts.index'))
-            ->assertSessionHas('error', 'Pos keamanan tidak dapat dihapus karena masih digunakan oleh pengguna atau riwayat pengembalian.');
+            ->assertSessionHas('error', 'Pos keamanan tidak dapat dihapus karena masih digunakan oleh pengguna, barang temuan, atau riwayat pengembalian.');
 
         $this->assertDatabaseHas('security_posts', ['id' => $post->id]);
         $this->assertDatabaseHas('users', [
@@ -102,7 +102,7 @@ class SecurityPostAdminDeleteTest extends TestCase
 
         $this->delete(route('admin.posts.destroy', $post))
             ->assertRedirect(route('admin.posts.index'))
-            ->assertSessionHas('error', 'Pos keamanan tidak dapat dihapus karena masih digunakan oleh pengguna atau riwayat pengembalian.');
+            ->assertSessionHas('error', 'Pos keamanan tidak dapat dihapus karena masih digunakan oleh pengguna, barang temuan, atau riwayat pengembalian.');
 
         $this->assertDatabaseHas('security_posts', ['id' => $post->id]);
         $this->assertDatabaseHas('return_records', [

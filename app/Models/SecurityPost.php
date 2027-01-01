@@ -28,4 +28,9 @@ class SecurityPost extends Model
     {
         return $this->hasMany(ReturnRecord::class);
     }
+
+    public function foundItems(): HasMany
+    {
+        return $this->hasMany(FoundItem::class);
+    }
 }
