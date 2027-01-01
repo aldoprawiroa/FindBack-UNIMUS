@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AdminPostAssignmentController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\RegisterController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -15,6 +16,16 @@ Route::middleware('guest')->group(function () {
         ->name('login');
 
     Route::post('/login', [AuthController::class, 'store']);
+
+    Route::get('/register', [RegisterController::class, 'create'])
+        ->name('register');
+
+    Route::get('/register/lookup', [RegisterController::class, 'lookup'])
+        ->middleware('throttle:30,1')
+        ->name('register.lookup');
+
+    Route::post('/register', [RegisterController::class, 'store'])
+        ->name('register.store');
 });
 
 Route::middleware('auth')->group(function () {

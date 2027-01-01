@@ -145,6 +145,15 @@
                     </button>
                 </div>
             </form>
+
+            @if (Route::has('register'))
+                <p class="mt-5 pt-4 border-t border-slate-100 text-center text-xs text-slate-600">
+                    Civitas UNIMUS belum punya akun?
+                    <a href="{{ route('register') }}" class="font-semibold text-blue-600 hover:text-blue-700 underline">
+                        Daftar dengan NIM / NIDN
+                    </a>
+                </p>
+            @endif
         </div>
 
         <!-- Footer -->
