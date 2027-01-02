@@ -5,7 +5,9 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Facades\Auth;
 
 #[Fillable([
     'item_code',
@@ -42,6 +44,40 @@ class FoundItem extends Model
         ];
     }
 
+    protected static function booted(): void
+    {
+        static::created(function (FoundItem $item): void {
+            $item->recordStatusChange(
+                fromStatus: null,
+                toStatus: (string) ($item->status ?? self::STATUS_DRAFT),
+                changedBy: $item->reported_by ?? Auth::id(),
+                note: 'Barang temuan dicatat ke sistem.'
+            );
+        });
+
+        static::updated(function (FoundItem $item): void {
+            if (! $item->wasChanged('status')) {
+                return;
+            }
+
+            $note = match ($item->status) {
+                self::STATUS_PUBLISHED => 'Barang temuan dipublikasikan ke katalog.',
+                self::STATUS_RETURNED => 'Barang temuan telah dikembalikan kepada pemilik.',
+                self::STATUS_ARCHIVED => filled($item->archive_reason)
+                    ? $item->archive_reason
+                    : 'Barang temuan diarsipkan oleh admin.',
+                default => null,
+            };
+
+            $item->recordStatusChange(
+                fromStatus: is_string($item->getOriginal('status')) ? $item->getOriginal('status') : null,
+                toStatus: (string) $item->status,
+                changedBy: Auth::id(),
+                note: $note
+            );
+        });
+    }
+
     public function category(): BelongsTo
     {
         return $this->belongsTo(Category::class);
@@ -60,6 +96,32 @@ class FoundItem extends Model
     public function returnRecord(): HasOne
     {
         return $this->hasOne(ReturnRecord::class);
+    }
+
+    public function statusLogs(): HasMany
+    {
+        return $this->hasMany(ItemStatusLog::class)
+            ->orderBy('created_at')
+            ->orderBy('id');
+    }
+
+    public function latestStatusLog(): HasOne
+    {
+        return $this->hasOne(ItemStatusLog::class)->latestOfMany('id');
+    }
+
+    public function recordStatusChange(
+        ?string $fromStatus,
+        string $toStatus,
+        ?int $changedBy = null,
+        ?string $note = null
+    ): ItemStatusLog {
+        return $this->statusLogs()->create([
+            'changed_by' => $changedBy,
+            'from_status' => $fromStatus,
+            'to_status' => $toStatus,
+            'note' => $note,
+        ]);
     }
 
     public function isPubliclyVisible(): bool
